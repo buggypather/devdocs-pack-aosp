@@ -91,7 +91,7 @@ message Client {
   // Should only be set to 'true' if the 'channel' field is not set.
   bool allow_all_channels = 3;
 }
-</pre> <h4 id="proto-schema-example">Example</h4> 
+</pre> <h3 id="proto-schema-example">Example</h3> 
 <pre># Allows this SB to register publication of TireStatus type with "left_tire" topic only.
 publisher {
   message: "com.sdv.TireStatus"
@@ -115,7 +115,7 @@ client {
   service: "com.sdv.UserPreferencesManager"
   allow_all_channels: true
 }
-</pre> <h4 id="privileged-read-all-example">Privileged read-all example</h4> 
+</pre> <h3 id="privileged-read-all-example">Privileged read-all example</h3> 
 <pre># Blanket read permission for privileged agents (e.g. Telemetry).
 allow_read_all: true
 </pre> <h2 id="authorization-decision">Authorization decision</h2> <p>The system can make the following authorization decisions:</p> <dl> <dt>Permitted</dt> <dd>The subject's <code translate="no" dir="ltr">AuthzPolicy</code> contains the required permission rule.</dd> <dt>Explicitly denied</dt> <dd>The subject's <code translate="no" dir="ltr">AuthzPolicy</code> or the VM's <code translate="no" dir="ltr">AuthzPolicy</code> does not contain the required permission rule. A clear error message is returned indicating the missing permission.</dd> <dt>Implicitly denied</dt> <dd>System error or invalid data, such as a missing policy file, a failure to parse a name, or a missing unit definition.</dd> </dl> <h3 id="example_decision_logic">Example decision logic</h3> <p>The following steps occur when a service bundle tries to call <code translate="no" dir="ltr">com.sdv.UserPreferencesManager</code> on channel <code translate="no" dir="ltr">default</code>:</p> <ol> <li>The communications stack checks the service bundle's <code translate="no" dir="ltr">AuthzPolicy</code> for the <code translate="no" dir="ltr">client</code> permission. If the permission is missing, the request is <strong>Explicitly denied</strong>, indicating that the subject lacks permission.</li> <li>For cross-VM communication over the mesh network, the host VM's permission is checked during the Service Discovery (SD) mesh information exchange, rather than only during the access attempt. The communications stack checks the host VM's <code translate="no" dir="ltr">VmAuthzPolicy</code> to determine if the VM is allowed to interact with the service.</li> <li>If both the subject policy and the VM-level policy allow the interaction, the request is <strong>Permitted</strong>. Otherwise, it is <strong>Explicitly denied</strong>, indicating that the VM lacks permission.</li> </ol> <p>For more information about policies enforced between VMs, see <a href="vm-authz-policy">VM-level permissions</a>.</p><div class="_attribution">

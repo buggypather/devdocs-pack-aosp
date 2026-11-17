@@ -142,14 +142,14 @@ getArtManagerLocal().scheduleBackgroundDexoptJob();
     });
 </pre> <p>You can set only one <code translate="no" dir="ltr">AdjustCompilerFilterCallback</code>. If you want to use <code translate="no" dir="ltr">AdjustCompilerFilterCallback</code> to override the compiler filter for multiple packages, you must combine the code into one callback. The callback remains active for all future calls unless you clear it.</p> <p>If you want to clear the callback, use <code translate="no" dir="ltr">ArtManagerLocal#clearAdjustCompilerFilterCallback</code>.</p> 
 <pre>getArtManagerLocal().clearAdjustCompilerFilterCallback();
-</pre> <h2 id="other_customizations">Other customizations</h2> <p>ART Service also supports some other customizations.</p> <h3 id="set_the_thermal_threshold_for_background_dexopt">Set the thermal threshold for background dexopt</h3> <p>The thermal control of the background dexopt job is performed by Job Scheduler. The job is cancelled immediately when the temperature reaches <a href="https://developer.android.com/reference/android/os/PowerManager#THERMAL_STATUS_MODERATE"><code translate="no" dir="ltr">THERMAL_STATUS_MODERATE</code></a>. The threshold of <code translate="no" dir="ltr">THERMAL_STATUS_MODERATE</code> is tunable.</p> <h3 id="determine_whether_background_dexopt_is_running">Determine whether background dexopt is running</h3> <p>The background dexopt job is managed by Job Scheduler, and its job ID is <code translate="no" dir="ltr">27873780</code>. To determine whether the job is running, use Job Scheduler APIs.</p> 
-<pre>// Good example.
+</pre> <h2 id="other_customizations">Other customizations</h2> <p>ART Service also supports some other customizations.</p> <h3 id="set_the_thermal_threshold_for_background_dexopt">Set the thermal threshold for background dexopt</h3> <p>The thermal control of the background dexopt job is performed by Job Scheduler. The job is cancelled immediately when the temperature reaches <a href="https://developer.android.com/reference/android/os/PowerManager#THERMAL_STATUS_MODERATE"><code translate="no" dir="ltr">THERMAL_STATUS_MODERATE</code></a>. The threshold of <code translate="no" dir="ltr">THERMAL_STATUS_MODERATE</code> is tunable.</p> <h3 id="determine_whether_background_dexopt_is_running">Determine whether background dexopt is running</h3> <p>The background dexopt job is managed by Job Scheduler, and its job ID is <code translate="no" dir="ltr">27873780</code>. To determine whether the job is running in Android 16 and higher, use <code translate="no" dir="ltr">JobScheduler#getPendingJobReasons</code> (in Android 14 and 15, use <code translate="no" dir="ltr">JobScheduler#getPendingJobReason</code> instead).</p> 
+<pre>// Good example (Android 16 and higher).
 
 var jobScheduler =
     Objects.requireNonNull(mContext.getSystemService(JobScheduler.class));
-int reason = jobScheduler.getPendingJobReason(27873780);
+int[] reasons = jobScheduler.getPendingJobReasons(27873780);
 
-if (reason == PENDING_JOB_REASON_EXECUTING) {
+if (Arrays.stream(reasons).anyMatch(r -&gt; r == PENDING_JOB_REASON_EXECUTING)) {
   // Do something when the job is running.
   ...
 }
