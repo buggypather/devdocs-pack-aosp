@@ -1,163 +1,10 @@
-<h1>Generic Kernel Image (GKI) release process</h1> <p>This page describes how GKI is released, including quarterly and out-of-band emergency releases. The goal of this page is to give OEMs a guideline on where to pick up the GKI as well as the process for out-of-band emergency fixes. OEMs can also use <a href="gki-dev">GKI development</a> to learn more about how they can work with the Android Kernel team to optimize the GKI kernel for their products.</p> <h2 id="gki-release">GKI release cadence</h2> <p>GKI is released on a quarterly cadence post KMI freeze.</p> <aside class="note"><strong>Note:</strong><span> An asterisk (*) denotes 16 KB capable. For details, see <a href="#16kb-gki-releases">16 KB GKI releases</a>.</span></aside> <table> <colgroup> <col style="width: 10%;"> <col> </colgroup> <thead> <tr> <th colspan="2">Release month</th> <th>a12-5.10</th> <th>a13-5.10</th> <th>a13-5.15</th> <th>a14-5.15</th> <th>a14-6.1</th> <th>a15-6.6*</th> <th>a16-6.12*</th> <th>a17-6.18*</th> </tr> </thead> <tbody> <tr> <th rowspan="2">Oct<br>2025</th> <th>Check-in<br>cut off</th> <td></td>
+<h1>Generic Kernel Image (GKI) release process</h1> <p>This page describes how GKI is released, including quarterly and out-of-band emergency releases. The goal of this page is to give OEMs a guideline on where to pick up the GKI as well as the process for out-of-band emergency fixes. OEMs can also use <a href="gki-dev">GKI development</a> to learn more about how they can work with the Android Kernel team to optimize the GKI kernel for their products.</p> <h2 id="gki-release">GKI release cadence</h2> <p>GKI is released on a quarterly cadence post KMI freeze.</p> <aside class="note"><strong>Note:</strong><span> An asterisk (*) denotes 16 KB capable. For details, see <a href="#16kb-gki-releases">16 KB GKI releases</a>.</span></aside> <table> <colgroup> <col style="width: 10%;"> <col> </colgroup> <thead> <tr> <th colspan="2">Release month</th> <th>a12-5.10</th> <th>a13-5.10</th> <th>a13-5.15</th> <th>a14-5.15</th> <th>a14-6.1</th> <th>a15-6.6*</th> <th>a16-6.12*</th> <th>a17-6.18*</th> <th>a18-7.3*</th> </tr> </thead> <tbody> <tr> <th rowspan="2">Oct<br>2026</th> <th>Check-in<br>cut off</th> <td>Oct 16</td>
 <td>Oct 16</td>
 <td></td>
 <td>Oct 1</td>
 <td></td>
 <td>Oct 1</td>
 <td></td>
-<td></td> </tr> <tr> <th>GKI preload ready</th> <td></td>
-<td>Oct 31</td>
-<td></td>
-<td>Oct 15</td>
-<td></td>
-<td>Oct 15</td>
-<td></td>
-<td></td> </tr> <tr> <th rowspan="2">Dec<br>2025</th> <th>Check-in<br>cut off</th> <td>Dec 1</td>
-<td></td>
-<td>Dec 1</td>
-<td></td>
-<td>Dec 1</td>
-<td></td>
-<td>Dec 1</td>
-<td></td> </tr> <tr> <th>GKI preload ready</th> <td>Dec 15</td>
-<td></td>
-<td>Dec 15</td>
-<td></td>
-<td>Dec 15</td>
-<td></td>
-<td>Dec 15</td>
-<td></td> </tr> <tr> <th rowspan="2">Jan<br>2026</th> <th>Check-in<br>cut off</th> <td></td>
-<td>Jan 16</td>
-<td></td>
-<td>Jan 2</td>
-<td></td>
-<td>Jan 2</td>
-<td></td>
-<td></td> </tr> <tr> <th>GKI preload ready</th> <td></td>
-<td>Jan 31</td>
-<td></td>
-<td>Jan 15</td>
-<td></td>
-<td>Jan 15</td>
-<td></td>
-<td></td> </tr> <tr> <th rowspan="2">Feb<br>2026</th> <th>Check-in<br>cut off</th> <td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td> </tr> <tr> <th>GKI preload ready</th> <td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td> </tr> <tr> <th rowspan="2">Mar<br>2026</th> <th>Check-in<br>cut off</th> <td></td>
-<td></td>
-<td>Mar 1</td>
-<td></td>
-<td>Mar 1</td>
-<td></td>
-<td>Mar 15</td>
-<td></td> </tr> <tr> <th>GKI preload ready</th> <td></td>
-<td></td>
-<td>Mar 15</td>
-<td></td>
-<td>Mar 15</td>
-<td></td>
-<td>Mar 31</td>
-<td></td> </tr> <tr> <th rowspan="2">Apr<br>2026</th> <th>Check-in<br>cut off</th> <td>Apr 16</td>
-<td>Apr 16</td>
-<td></td>
-<td>Apr 1</td>
-<td></td>
-<td>Apr 1</td>
-<td></td>
-<td></td> </tr> <tr> <th>GKI preload ready</th> <td>Apr 30</td>
-<td>Apr 30</td>
-<td></td>
-<td>Apr 15</td>
-<td></td>
-<td>Apr 15</td>
-<td></td>
-<td></td> </tr> <tr> <th rowspan="2">May<br>2026</th> <th>Check-in<br>cut off</th> <td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td> </tr> <tr> <th>GKI preload ready</th> <td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td> </tr> <tr> <th rowspan="2">Jun<br>2026</th> <th>Check-in<br>cut off</th> <td></td>
-<td></td>
-<td>Jun 1</td>
-<td></td>
-<td>Jun 15</td>
-<td></td>
-<td>Jun 15</td>
-<td>Jun 1</td> </tr> <tr> <th>GKI preload ready</th> <td></td>
-<td></td>
-<td>Jun 15</td>
-<td></td>
-<td>Jun 30</td>
-<td></td>
-<td>Jun 30</td>
-<td>Jun 15</td> </tr> <tr> <th rowspan="2">Jul<br>2026</th> <th>Check-in<br>cut off</th> <td>Jul 16</td>
-<td>Jul 16</td>
-<td></td>
-<td>Jul 1</td>
-<td></td>
-<td>Jul 1</td>
-<td></td>
-<td></td> </tr> <tr> <th>GKI preload ready</th> <td>Jul 31</td>
-<td>Jul 31</td>
-<td></td>
-<td>Jul 15</td>
-<td></td>
-<td>Jul 15</td>
-<td></td>
-<td></td> </tr> <tr> <th rowspan="2">Aug<br>2026</th> <th>Check-in<br>cut off</th> <td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td> </tr> <tr> <th>GKI preload ready</th> <td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td>
-<td></td> </tr> <tr> <th rowspan="2">Sep<br>2026</th> <th>Check-in<br>cut off</th> <td></td>
-<td></td>
-<td>Sep 1</td>
-<td></td>
-<td>Sep 16</td>
-<td></td>
-<td>Sep 16</td>
-<td>Sep 1</td> </tr> <tr> <th>GKI preload ready</th> <td></td>
-<td></td>
-<td>Sep 15</td>
-<td></td>
-<td>Sep 30</td>
-<td></td>
-<td>Sep 30</td>
-<td>Sep 15</td> </tr> <tr> <th rowspan="2">Oct<br>2026</th> <th>Check-in<br>cut off</th> <td>Oct 16</td>
-<td>Oct 16</td>
-<td></td>
-<td>Oct 1</td>
-<td></td>
-<td>Oct 1</td>
 <td></td>
 <td></td> </tr> <tr> <th>GKI preload ready</th> <td>Oct 31</td>
 <td>Oct 31</td>
@@ -166,39 +13,157 @@
 <td></td>
 <td>Oct 15</td>
 <td></td>
-<td></td> </tr> <tr> <th rowspan="2">Nov<br>2026</th> <th>Check-in<br>cut off</th> <td></td>
+<td></td>
+<td></td> </tr> <tr> <th colspan="2">Nov<br>2026</th> <td colspan="9" style="text-align: center; vertical-align: middle; font-style: italic; color: #5f6368;">No release this month.</td> </tr> <tr> <th rowspan="2">Dec<br>2026</th> <th>Check-in<br>cut off</th> <td></td>
+<td></td>
+<td>Dec 1</td>
+<td></td>
+<td>Dec 1</td>
+<td></td>
+<td>Dec 1</td>
+<td>Dec 1</td>
+<td></td> </tr> <tr> <th>GKI preload ready</th> <td></td>
+<td></td>
+<td>Dec 15</td>
+<td></td>
+<td>Dec 15</td>
+<td></td>
+<td>Dec 15</td>
+<td>Dec 15</td>
+<td></td> </tr> <tr> <th rowspan="2">Jan<br>2027</th> <th>Check-in<br>cut off</th> <td>Jan 16</td>
+<td>Jan 16</td>
+<td></td>
+<td>Jan 2</td>
+<td></td>
+<td>Jan 2</td>
 <td></td>
 <td></td>
+<td></td> </tr> <tr> <th>GKI preload ready</th> <td>Jan 31</td>
+<td>Jan 31</td>
+<td></td>
+<td>Jan 15</td>
+<td></td>
+<td>Jan 15</td>
 <td></td>
 <td></td>
+<td></td> </tr> <tr> <th colspan="2">Feb<br>2027</th> <td colspan="9" style="text-align: center; vertical-align: middle; font-style: italic; color: #5f6368;">No release this month.</td> </tr> <tr> <th rowspan="2">Mar<br>2027</th> <th>Check-in<br>cut off</th> <td></td>
+<td></td>
+<td>Mar 1</td>
+<td></td>
+<td>Mar 16</td>
+<td></td>
+<td>Mar 16</td>
+<td>Mar 1</td>
+<td></td> </tr> <tr> <th>GKI preload ready</th> <td></td>
+<td></td>
+<td>Mar 15</td>
+<td></td>
+<td>Mar 31</td>
+<td></td>
+<td>Mar 31</td>
+<td>Mar 15</td>
+<td></td> </tr> <tr> <th rowspan="2">Apr<br>2027</th> <th>Check-in<br>cut off</th> <td></td>
+<td></td>
+<td></td>
+<td>Apr 1</td>
+<td></td>
+<td>Apr 1</td>
 <td></td>
 <td></td>
 <td></td> </tr> <tr> <th>GKI preload ready</th> <td></td>
 <td></td>
 <td></td>
+<td>Apr 15</td>
+<td></td>
+<td>Apr 15</td>
 <td></td>
 <td></td>
+<td></td> </tr> <tr> <th colspan="2">May<br>2027</th> <td colspan="9" style="text-align: center; vertical-align: middle; font-style: italic; color: #5f6368;">No release this month.</td> </tr> <tr> <th rowspan="2">Jun<br>2027</th> <th>Check-in<br>cut off</th> <td></td>
+<td></td>
+<td>Jun 1</td>
+<td></td>
+<td>Jun 15</td>
+<td></td>
+<td>Jun 15</td>
+<td>Jun 1</td>
+<td></td> </tr> <tr> <th>GKI preload ready</th> <td></td>
+<td></td>
+<td>Jun 15</td>
+<td></td>
+<td>Jun 30</td>
+<td></td>
+<td>Jun 30</td>
+<td>Jun 15</td>
+<td></td> </tr> <tr> <th rowspan="2">Jul<br>2027</th> <th>Check-in<br>cut off</th> <td></td>
 <td></td>
 <td></td>
-<td></td> </tr> <tr> <th rowspan="2">Dec<br>2026</th> <th>Check-in<br>cut off</th> <td></td>
+<td>Jul 1</td>
+<td></td>
+<td>Jul 1</td>
+<td></td>
+<td></td>
+<td>Jul 1</td> </tr> <tr> <th>GKI preload ready</th> <td></td>
+<td></td>
+<td></td>
+<td>Jul 15</td>
+<td></td>
+<td>Jul 15</td>
+<td></td>
+<td></td>
+<td>Jul 15</td> </tr> <tr> <th colspan="2">Aug<br>2027</th> <td colspan="9" style="text-align: center; vertical-align: middle; font-style: italic; color: #5f6368;">No release this month.</td> </tr> <tr> <th rowspan="2">Sep<br>2027</th> <th>Check-in<br>cut off</th> <td></td>
+<td></td>
+<td>Sep 1</td>
+<td></td>
+<td>Sep 16</td>
+<td></td>
+<td>Sep 16</td>
+<td>Sep 1</td>
+<td></td> </tr> <tr> <th>GKI preload ready</th> <td></td>
+<td></td>
+<td>Sep 15</td>
+<td></td>
+<td>Sep 30</td>
+<td></td>
+<td>Sep 30</td>
+<td>Sep 15</td>
+<td></td> </tr> <tr> <th rowspan="2">Oct<br>2027</th> <th>Check-in<br>cut off</th> <td></td>
+<td></td>
+<td></td>
+<td>Oct 1</td>
+<td></td>
+<td>Oct 1</td>
+<td></td>
+<td></td>
+<td>Oct 1</td> </tr> <tr> <th>GKI preload ready</th> <td></td>
+<td></td>
+<td></td>
+<td>Oct 15</td>
+<td></td>
+<td>Oct 15</td>
+<td></td>
+<td></td>
+<td>Oct 15</td> </tr> <tr> <th colspan="2">Nov<br>2027</th> <td colspan="9" style="text-align: center; vertical-align: middle; font-style: italic; color: #5f6368;">No release this month.</td> </tr> <tr> <th rowspan="2">Dec<br>2027</th> <th>Check-in<br>cut off</th> <td></td>
 <td></td>
 <td>Dec 1</td>
 <td></td>
 <td>Dec 1</td>
 <td></td>
 <td>Dec 1</td>
-<td>Dec 1</td> </tr> <tr> <th>GKI preload ready</th> <td></td>
+<td>Dec 1</td>
+<td></td> </tr> <tr> <th>GKI preload ready</th> <td></td>
 <td></td>
 <td>Dec 15</td>
 <td></td>
 <td>Dec 15</td>
 <td></td>
 <td>Dec 15</td>
-<td>Dec 15</td> </tr> </tbody> </table> <h3 id="build-validity">GKI build validity for OEMs</h3> <p>OEMs can use a recently released Android GKI. OEMs can launch with GKI-certified builds as long as they are compliant with Long-Term Supported (LTS) kernel requirements in the Android Security Bulletin (ASB).</p> <h3 id="16kb-gki-releases">16 KB GKI releases</h3> <p>The GKI release team handles 16 KB GKI releases using the same quarterly release cadence, qualification testing, and <a href="gki-respin">respin process</a> as 4 KB GKI releases:</p> <ul> <li>
+<td>Dec 15</td>
+<td></td> </tr> </tbody> </table> <h3 id="build-validity">GKI build validity for OEMs</h3> <p>OEMs can use a recently released Android GKI. OEMs can launch with GKI-certified builds as long as they are compliant with Long-Term Supported (LTS) kernel requirements in the Android Security Bulletin (ASB).</p> <h3 id="16kb-gki-releases">16 KB GKI releases</h3> <p>The GKI release team handles 16 KB GKI releases using the same quarterly release cadence, qualification testing, and <a href="gki-respin">respin process</a> as 4 KB GKI releases:</p> <ul> <li>
 <strong>Supported branches:</strong> <ul> <li>
 <code translate="no" dir="ltr">android15-6.6</code> (starting January 2026)</li> <li>
 <code translate="no" dir="ltr">android16-6.12</code> (starting March 2026)</li> <li>
-<code translate="no" dir="ltr">android17-6.18</code> (starting June 2026)</li> </ul>
+<code translate="no" dir="ltr">android17-6.18</code> (starting June 2026)</li> <li>
+<code translate="no" dir="ltr">android18-7.3</code> (starting July 2027)</li> </ul>
 </li> <li>
 <strong>Build parity and certification:</strong> 16 KB GKI binaries use the same source tag and kernel build ID as the corresponding 4 KB GKI release. Until 2027, the <strong>16 KB release build</strong> tab on the <a href="gki-android15-6_6-release-builds"><code translate="no" dir="ltr">android15-6.6</code></a>, <a href="gki-android16-6_12-release-builds"><code translate="no" dir="ltr">android16-6.12</code></a>, and <a href="gki-android17-6_18-release-builds"><code translate="no" dir="ltr">android17-6.18</code></a> release builds pages provides uncertified 16 KB GKI release binaries. You don't need to update 4 KB and 16 KB kernels together, though we recommend doing so.</li> <li>
 <strong>On-demand respins:</strong> Request 16 KB GKI respins using the same <a href="gki-respin">respin request process and form</a> as 4 KB builds.</li> </ul> <h2 id="month-releases">Quarterly certified releases</h2> <p>GKI quarterly releases contain a tested <code translate="no" dir="ltr">boot.img</code> that includes a Google inserted certificate to attest that the binaries were built from a known source code baseline.</p> <p>Each quarter, a GKI quarterly release candidate (not certified) is selected after the check-in cutoff date. After the quarterly release candidate is selected, <strong>new changes won't be accepted into that month's release.</strong> During the closed window period, only fixes for bugs that cause test failure can be addressed. The release candidate undergoes quality assurance—as described in the <a href="#qualifications">GKI qualification section</a>—to verify that compliance tests pass on a GSI+GKI build with a reference device as well as Cuttlefish.</p> <p><img src="https://source.android.com/static/docs/core/architecture/images/gki-release-timeline.png" alt="GKI release cadence

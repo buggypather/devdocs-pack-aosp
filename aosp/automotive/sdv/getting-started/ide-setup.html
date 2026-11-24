@@ -28,14 +28,155 @@ other_languages:
 </pre> <p>For more information about SDV debugging workflows, such as connecting to multiple devices and viewing logs, see <a href="../workstreams/core/debugging">Debug SDV</a>.</p> <h2 id="vsidl">Edit VSIDL files</h2> <p>ASfP includes the VSIDL Language Server (<code translate="no" dir="ltr">vsidl-lsp</code>). For more information about how to set up your catalog for the language server, see <a href="../core-areas/vsidl/catalog-config">Automatic catalog updates and LSP integration</a>. When your catalog includes a <code translate="no" dir="ltr">CATALOG_UPDATE</code> file, the editor provides the following features for <code translate="no" dir="ltr">.vsidl</code> files:</p> <ul> <li>
 <strong>Live validation</strong>: The editor highlights VSIDL keywords and shows syntax errors, unresolved types, and VSIDLC validation errors in the <strong>Problems</strong> window. For more information about the validation rules and their error codes, see the <a href="../core-areas/vsidl/language-specification">VSIDL language specification</a>.</li> <li>
 <strong>Autocompletion and documentation</strong>: You can press <strong>Ctrl+Space</strong> for keyword, message, service, topic, and channel suggestions, and press <strong>Ctrl+Q</strong> to view documentation comments.</li> <li>
-<strong>Navigation and formatting</strong>: You can press <strong>Ctrl+B</strong> to go to <code translate="no" dir="ltr">.vsidl</code> or <code translate="no" dir="ltr">.proto</code> definitions, <strong>Alt+Shift+F7</strong> to find references, <strong>Ctrl+F12</strong> to view the file structure, and <strong>Ctrl+Alt+L</strong> to format the file.</li> </ul> <h2 id="gemini-agent-context">Add SDV context for AI assistants</h2> <p>ASfP includes AI in Android Studio and a built-in agent with Soong build and <code translate="no" dir="ltr">atest</code> tools. For more information about ASfP AI features, see <a href="https://developer.android.com/studio/platform/intro#key-features">Meet Android Studio for Platform</a>. To help the AI assistant follow SDV conventions, add an <code translate="no" dir="ltr">AGENTS.md</code> file to the root of your <a href="../core-areas/vsidl/generate-middleware">VSIDL catalog</a>. For more information about agent files, see <a href="https://developer.android.com/studio/gemini/agent-files">Customize Gemini using AGENTS.md files</a>.</p> <p>The following example is a starting point that you can adapt to your catalog:</p> 
-<pre># AAOS SDV service catalog rules
+<strong>Navigation and formatting</strong>: You can press <strong>Ctrl+B</strong> to go to <code translate="no" dir="ltr">.vsidl</code> or <code translate="no" dir="ltr">.proto</code> definitions, <strong>Alt+Shift+F7</strong> to find references, <strong>Ctrl+F12</strong> to view the file structure, and <strong>Ctrl+Alt+L</strong> to format the file.</li> </ul> <h2 id="gemini-agent-context">Add SDV context for AI assistants</h2> <p>ASfP includes AI in Android Studio and a built-in agent with Soong build and <code translate="no" dir="ltr">atest</code> tools. Because <code translate="no" dir="ltr">AGENTS.md</code> files live alongside your source code in version control, you can share the same SDV rules across ASfP's built-in agent and command-line or container-based coding agents that read <code translate="no" dir="ltr">AGENTS.md</code>. When you submit a prompt with a file open in ASfP, the agent loads <code translate="no" dir="ltr">AGENTS.md</code> files from that file's directory and its parent directories (unless a <code translate="no" dir="ltr">GEMINI.md</code> file in the same directory takes precedence), and you can verify active files in the chat panel's <strong>Context</strong> drawer under <strong><code translate="no" dir="ltr">AGENTS.md</code> Files</strong>. For more information, see <a href="https://developer.android.com/studio/platform/intro">Meet Android Studio for Platform</a> and <a href="https://developer.android.com/studio/gemini/agent-files">Customize the agent using AGENTS.md files</a>.</p> <p>The following templates provide starting points for the workflows in <a href="#setup-project">Create an SDV project</a>.</p> <h3 id="agents-service-bundles">SDV service bundles</h3> <p>Place this <code translate="no" dir="ltr">AGENTS.md</code> file in the bundle directory included in <code translate="no" dir="ltr">.asfp-project</code> that encloses your <code translate="no" dir="ltr">catalog/</code>, <code translate="no" dir="ltr">services/</code>, and <code translate="no" dir="ltr">apex/</code> folders. For more information, see <a href="../core-areas/vsidl/generate-middleware">Generate middleware</a>, <a href="../core-areas/vsidl/create-apex">Build and deploy service bundles</a>, <a href="../some-ip-integration/some-ip-mapping">Write a SOME/IP mapping file</a>, and <a href="../workstreams/core/comms-authorization/overview">SDV communications authorization overview</a>.</p> 
+<pre># AAOS SDV service bundle and VSIDL rules
 
-- Implement SDV service bundles in Rust under `services/&lt;BundleName&gt;/src/`.
-- Keep `.proto` files limited to Protobuf `message`, `enum`, and `service` definitions. Define service bundles, APEX packaging, VM placement, and SOME/IP mappings in `.vsidl` files.
-- Regenerate middleware with `vsidlc` after you change `.vsidl` or `.proto` files, and leave generated files unmodified.
-- Use `PascalCase` for service bundle names and lowercase `kebab-case` for topic and channel names.
-- Run `vsidlc --explain &lt;CODE&gt;` to look up a VSIDLC error code.
+## Build and test
+- When running outside ASfP, export a distinct `OUT_DIR` per VM terminal before
+  `source build/envsetup.sh` and `lunch sdv_core_cf-aosp_current-userdebug` when
+  building multiple VM targets from one checkout, build modules incrementally
+  with Soong (`m &lt;module_name&gt;`, which writes only that module's artifact under
+  `$OUT` without regenerating `super.img`), and run tests with
+  `atest &lt;TestModuleName&gt;` (`rust_test`, `rust_test_host`, `cc_test`, or
+  `python_test_host`), without creating `Cargo.toml` files or running `cargo`
+- In catalog `Android.bp` files, avoid `defaults` on `rust_protobuf` modules
+  (`vsidlc` uses a regex parser), include each `.proto` file in at most one
+  `rust_protobuf` target, and cover all catalog files in the first `filegroup`
+  (`srcs: ["**/*"]`)
+
+## Protobuf, VSIDL, and AUTOSAR SOME/IP mapping conventions
+- Keep `.proto` files limited to `message`, `enum`, and RPC `service` schemas
+  (using `sdv/vsidl/v1/annotations.proto` only for field size bounds), without
+  topic names, channel names, or queue capacities
+- Write `.vsidl` files in TextProto `VsidlEntry` syntax (`package: "..."`,
+  `service_bundle { name: "..." }`, `publisher` or `subscriber` with `message`
+  and `topic`, and `server` or `client` with `service` and `channel`, without
+  `import` statements; RPCs support unary, client-streaming, and
+  server-streaming methods, not bidirectional streaming), and isolate
+  `some_ip_mapping` (`sdv_type_mapping` and `someip_service_mapping` for
+  AUTOSAR electronic control unit (ECU) `ARXML` or `vsomeip` IDs) or
+  `vhal_mapping` rules in dedicated `.vsidl` mapping files so core bundles stay
+  transport-independent
+- Use `PascalCase` for `service_bundle` names (avoiding Rust, C++, and Java
+  keywords), `snake_case` for `build_cfg.target_name`, a globally unique
+  lowercase `package` with at least four segments (`com.&lt;org&gt;.sdv.&lt;domain&gt;`;
+  never reuse platform-reserved `com.android.sdv.*` or sample `com.sdv.*`
+  names), and lowercase dash-case starting with a letter (no consecutive or
+  trailing hyphens, underscores, or slashes) for `topic`, `channel`, and
+  instance names
+- Set `capacity` on every `publisher` to an even integer greater than or equal
+  to 2, and pair every `subscriber` and RPC `client` with a matching
+  `publisher` or `server` in the catalog or its `-d` dependency catalogs
+
+## Code generation, authorization, and APEX packaging
+- Export `ANDROID_BUILD_TOP`, check `CATALOG_UPDATE` for catalog-relative
+  `output_path` (such as `".."`), `dependency_catalog_paths` (`-d`), and
+  `vsidlc_gen_args`, and run `vsidlc -c &lt;catalog_dir&gt; -o &lt;output_dir&gt;`; omit
+  `--services` from `vsidlc_gen_args` and avoid `-p` (`--purge`) or
+  `regenerator` when `output_path` holds handwritten `services/` code
+- Leave generated files in `generated_rs/`, `apex/`, and `configs/` unmodified
+  (except when incrementing `version` in `apex/apex_manifest.json` for iterative
+  updates or adding manual authorization policies), and implement Rust logic in
+  `services/&lt;ServiceBundleName&gt;/src/main.rs` (even though the initial
+  `vsidlc --services` skeleton header says not to edit; C++ bundles do not use
+  `vsidlc` C++ codegen and instead use `libsdv_lifecycle_client_cpp`,
+  `libsdv_comms_cpp`, and `sdv_service_bundle_metadata` with
+  `native_library_path: "lib64/lib&lt;so&gt;.so"` in
+  `sdv_service_bundles_manifest.textproto`)
+- Keep communications authorization `.textproto` policies in `configs/` aligned
+  with every `publisher`, `subscriber`, `server`, and `client` unit (omitting
+  `capacity` inside manual authorization `.textproto` `publisher` entries)
+  because Soong skips `.textproto` validation at build time and failures surface
+  only at runtime
+- In Rust bundles, wait for publisher or RPC server availability before
+  creating subscribers or clients, stop active tasks in `on_stop`, and run
+  blocking work in `tokio::spawn_blocking`
+- Generate Rust service bundle APEXes with `vsidlc --apex` (`updatable: true`,
+  `min_sdk_version: "35"`, and `product_specific: true` in `apex/Android.bp`,
+  never `vendor: true` or `soc_specific: true`, with matching unique `name` and
+  `version` &gt;= 1 in `apex_manifest.json`), stage iterative CLI updates on
+  `sdv_core_cf` by incrementing `version`, building `m &lt;apex_module&gt;`, running
+  `adb root` (passing `-s 0.0.0.0:6520` when multiple VMs run), pushing the
+  APEX to `/data/mydir/`, and invoking
+  `/apex/com.android.sdv.sample.update_manager.client/bin/sdv_update_manager_client`
+  (`prepare service-bundle`, `activate`, `adb reboot`, `status`, `commit`),
+  flush writes with `adb reboot` before `cvd stop` and resume stopped VMs with
+  the matching `cvd start` or `sdv-cf start --instance_name=instance1` (through
+  `instance3`) command (running `cvd remove` before `cvd create` when resetting
+  overlays), and do not set `supportsRebootlessUpdate: true` or run
+  `adb install --force-non-staged` because SDV APEX updates require a reboot
+</pre> <h3 id="agents-sdv-gateway">SDV Gateway on SDV IVI</h3> <p>Place this <code translate="no" dir="ltr">AGENTS.md</code> file in your IVI client module directory or <code translate="no" dir="ltr">system/software_defined_vehicle/sdv_gateway/</code>. For more information, see <a href="../sdv-gateway-on-ivi">Use the SDV Gateway on IVI</a>.</p> 
+<pre># AAOS SDV Gateway on SDV IVI rules
+
+- When running outside ASfP, export a distinct `OUT_DIR` per VM terminal before
+  `source build/envsetup.sh` and `lunch sdv_ivi_cf-aosp_current-userdebug` when
+  building alongside `sdv_core_cf`, build IVI modules incrementally with Soong
+  (`m &lt;module_name&gt;`, staging updatable IVI APEXes such as `com.oem.sdv.authz`
+  with `adb install --staged` and `adb reboot`, passing `-s 0.0.0.0:6521` when
+  a second VM runs alongside `0.0.0.0:6520`, or running `m` when updating
+  partition files), resume stopped Cuttlefish VMs with the matching `cvd start`
+  (with `--group_name` when multiple groups exist) or
+  `sdv-cf start --instance_name=instance2` command after flushing writes with
+  `adb reboot`, and run verification with `atest &lt;TestModuleName&gt;`
+- For native C or C++ IVI clients (including vehicle hardware abstraction layer
+  (VHAL) integrations), link `libsdvgatewayclient`
+  (`#include "libsdvgatewayclient.h"`) or `ISdvGateway`; for in-tree system Java
+  or Kotlin clients, use `libsdvgatewayclient-java`,
+  `libsdvgatewayclient-java-sdk.stubs`, `libsdvgatewayclient-java-sdk`, and
+  `com.android.sdv.gateway.client`
+- Start the Binder thread pool before calling `ASDVGateway_Client_new`, and
+  call `ASDVGateway_Client_initComms` (or `SdvGatewayClient.initComms`) before
+  any service discovery, data tunnel, or RPC calls
+- Check `ASDVGateway_Client_isRpcAvailable` or
+  `ASDVGateway_Client_isProcessBoundToSdvRpcNetworkInterface` before opening
+  RPC sockets on early boot, treat `ASDVGateway_StatusCode_OK` with null
+  `ASDVGateway_RpcCredentials_t` as insecure `UNLOCKED` boot mode, and free
+  non-null credentials with `ASDVGateway_Client_deleteRpcCredentials`
+- Grant `sdv_gateway_client_domain(&lt;domain&gt;)` in SELinux (do not add
+  `binder_use` on `/vendor` daemons, which violates Treble `neverallow`; add
+  `group inet` on native init services, and `INTERNET` plus
+  `CONNECTIVITY_USE_RESTRICTED_NETWORKS` privapp permissions for system Java
+  RPC clients)
+</pre> <h3 id="agents-display-safety">Display Safety</h3> <p>Place this <code translate="no" dir="ltr">AGENTS.md</code> file in <code translate="no" dir="ltr">packages/services/display_safety/</code> or your instrument cluster app directory. For more information, see <a href="../display-safety/get-started">Get started with Display Safety</a>, <a href="../display-safety/har-pal">HAR platform abstraction layer</a>, <a href="../display-safety/toolchain">Safety design toolchain</a>, and <a href="../display-safety/driverui">DriverUI</a>.</p> 
+<pre># AAOS Display Safety partner integration rules
+
+- Display Safety spans two guest VMs with separate `lunch` targets: keep
+  safety-critical telltales, gauges, camera views, chimes, and early-boot or
+  fallback placeholders in the Rust high availability renderer (HAR) and safety
+  monitor on SDV Media (`sdv_media_har_cf`), and build non-safety cluster UI on
+  SDV IVI (`sdv_ivi_cf_ds`) using `ClusterHomeManager` (`Cluster2` rather than
+  legacy `Cluster1`)
+- Implement target OS and hardware subsystems (display, graphics, exterior view
+  system (EVS) cameras, audio, user input, and vehicle signals) in a dedicated
+  `har-platform-&lt;target&gt;` platform abstraction layer (PAL) crate implementing
+  `har-platform-api` traits rather than modifying core `harry` framework crates,
+  and verify PAL crates against the HAR platform test suite with `atest`
+- Generate safety monitor configurations and telltale inspection artifacts from
+  the serialized Automotive Design for Compose document and safety JSON mapping
+  (`{"documents": [{"rootnode": "#...", "display_id": 1, "document_id": "...",`
+  `"states": {"&lt;signal&gt;": "#&lt;node_id&gt;"}}]}`) using the safety design compiler
+  rather than hardcoding telltale pixel coordinates
+- Because the HAR display plane composites above Android IVI, ensure HAR clears
+  the cluster viewport region to `alpha = 0.0` while valid `HeartbeatRequest`
+  gRPC messages arrive from IVI, and set opaque pixels in custom HAR OpenGL ES
+  surfaces to `alpha = 1.0` (`0xFF`)
+- When running outside ASfP, export a distinct `OUT_DIR` per VM terminal before
+  `source build/envsetup.sh` and `lunch` when launching VMs individually with
+  `cvd create` (or keep default `out/` because `ds_toolkit launch` ignores
+  `$OUT_DIR`, unless generating `&lt;config.json&gt;` with `ds_toolkit gen_config`
+  pointing `-mb` to `.../target/product/sdv_har_cf` and `-ib` to
+  `.../target/product/sdv_ivi_cf`, setting `common.host_package` to the
+  absolute `$ANDROID_BUILD_TOP/&lt;out_dir&gt;/host/linux-x86` path or passing
+  `--override=common.host_package:...`, and running `cvd load`), build modified
+  modules incrementally (`m &lt;module_name&gt;`, staging or pushing artifacts onto
+  the VM or running `m -j` to repackage images), integrate prebuilt cluster
+  APKs into `sdv_ivi_cf_ds` through `DriverUIPrebuilt`
+  (`overrides: ["DriverUIStubApp"]`), use `adb reboot` for clean VM restarts and
+  pass matching `--extra_bootconfig_args` (plus `--display1` on IVI and
+  `--group_name` selectors such as `cvd_1` or `cvd_2` from `cvd fleet`) when
+  resuming stopped VMs with `cvd start`, pass `--user 0` to `adb shell am`
+  cluster commands, and note that `adb shell dumpsys SurfaceFlinger` on SDV IVI
+  inspects only Android layers rather than the overlying HAR plane
 </pre><div class="_attribution">
   <p class="_attribution-p">
     &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>

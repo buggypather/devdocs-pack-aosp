@@ -117,9 +117,9 @@ PRODUCT_PACKAGES += com_android_sdv_sample_quickstart_orchestration_configuratio
 </pre>
 </li> </ol>
 </li> <li>
-<p>Build the image:</p> 
+<p>Build the initial system image so the device includes the new APEX and its signing key:</p> 
 <pre>m
-</pre> <p>After the system image includes the APEX (or the key used to sign it), you can also build and deploy iterative changes directly from the <code translate="no" dir="ltr">apex/Android.bp</code> gutter icon in Android Studio for Platform. For more information, see <a href="../../getting-started/ide-setup#build-deploy-apex">Deploy SDV service bundles</a>.</p>
+</pre> <p>When the system image includes the APEX (or preinstalls its public signing key in <code translate="no" dir="ltr">/product/etc/brand_new_apex/</code>), you don't need to rebuild the full system image for subsequent changes inside the APEX (service bundle code and bundle-scoped configurations; editing <code translate="no" dir="ltr">/system/etc/orch/</code> files such as <code translate="no" dir="ltr">vm_quickstart_orch_config.textproto</code> still requires rebuilding the system image with <code translate="no" dir="ltr">m</code>). You can deploy iterative APEX updates from the <code translate="no" dir="ltr">apex/Android.bp</code> gutter icon in Android Studio for Platform, or increment <code translate="no" dir="ltr">"version"</code> in <code translate="no" dir="ltr">apex_manifest.json</code>, build only your APEX module (<code translate="no" dir="ltr">m com.android.sdv.sample.quickstart</code>), and stage the updated APEX over <code translate="no" dir="ltr">adb</code>. For more information, see <a href="../../getting-started/ide-setup#build-deploy-apex">Deploy SDV service bundles</a> and <a href="../../core-areas/vsidl/create-apex#fast-updates">Fast service bundle updates during development</a>.</p>
 </li> <li>
 <p>Run and verify the service bundle execution:</p> <ol> <li>
 <p>Start a virtual Cuttlefish device:</p> 

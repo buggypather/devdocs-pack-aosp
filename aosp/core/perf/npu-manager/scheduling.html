@@ -1,0 +1,64 @@
+<h1>Workload scheduling</h1>  <p>In Android 17 and higher, the Neural Processing Unit (NPU) Manager coordinates model admission control and workload priority across apps and system services. Rather than allowing background jobs to starve latency-sensitive foreground tasks, the <code translate="no" dir="ltr">npu</code> system service tracks app lifecycle states from <code translate="no" dir="ltr">ActivityManager</code> and relays effective scheduling rules to the vendor NPU driver through the <code translate="no" dir="ltr">android.hardware.npu</code> Android Interface Definition Language (AIDL) hardware abstraction layer (HAL).</p> <h2 id="framework-api">Framework API for model load arbitration</h2> <p>Before calling low-level neural network libraries or loading large model files, framework clients interact with <code translate="no" dir="ltr">android.npumanager.NpuManager</code> to reserve model capacity. <code translate="no" dir="ltr">NpuManager</code> is a system API (<code translate="no" dir="ltr">@SystemApi</code>), not a public app SDK API, and callers must hold the <code translate="no" dir="ltr">android.permission.ACCESS_NPU_MODEL_MANAGER_API</code> permission. Clients first build a model load request and then run the asynchronous request and approval flow.</p> <h3 id="model-load-request">Build a model load request</h3> <p>A model load reservation is represented by <code translate="no" dir="ltr">ModelLoadRequest</code>. This object contains the following parameters:</p> <ul> <li>Unique request identifier</li> <li>Estimated model size class: <code translate="no" dir="ltr">NPU_MODEL_SIZE_LESS_THAN_1GB</code>, <code translate="no" dir="ltr">NPU_MODEL_SIZE_BETWEEN_1GB_AND_2GB</code>, or <code translate="no" dir="ltr">NPU_MODEL_SIZE_GREATER_THAN_2G</code>
+</li> <li>Intended workload priority, such as <code translate="no" dir="ltr">NPU_MODEL_PRIORITY_BACKGROUND</code>, <code translate="no" dir="ltr">NPU_MODEL_PRIORITY_NORMAL</code>, or <code translate="no" dir="ltr">NPU_MODEL_PRIORITY_OPPORTUNISTIC</code>
+</li> </ul> <p>The following Java example builds a <code translate="no" dir="ltr">ModelLoadRequest</code> for a model larger than 2 GB with normal execution priority:</p> 
+<pre>ModelLoadRequest request = new ModelLoadRequest.Builder(requestId)
+        .setSize(NPU_MODEL_SIZE_GREATER_THAN_2G)
+        .setPriority(NPU_MODEL_PRIORITY_NORMAL)
+        .build();
+</pre> <h3 id="request-approval">Execute the request and approval flow</h3> <p>Clients submit the reservation asynchronously using the <code translate="no" dir="ltr">requestCanLoadModel</code> method:</p> 
+<pre>npuManager.requestCanLoadModel(request, callback, executor);
+</pre> <p>When NPU capacity is evaluated or system pressure changes, the framework notifies the client through <code translate="no" dir="ltr">ModelLoadRequestCallback</code> with the following events:</p> <ul> <li>
+<code translate="no" dir="ltr">onCanLoadModel(request, status, listener)</code>: Fired when the request is approved. The client receives an <code translate="no" dir="ltr">NpuManager.ModelLoadStatusListener</code> token. After loading the model into NPU memory, the client must call <code translate="no" dir="ltr">listener.notifyModelLoaded(request)</code>.</li> <li>
+<code translate="no" dir="ltr">onRequestUnloadModel(request)</code>: Fired when the system experiences resource contention, such as an incoming foreground workload or thermal spike, and requires the client to release its model. After releasing NPU resources, the client must call <code translate="no" dir="ltr">listener.notifyModelUnloaded(request)</code>.</li> <li>
+<code translate="no" dir="ltr">onModelLoadRequestComplete(request, status)</code>: Notifies the client of terminal request lifecycle transitions, such as cancellation.</li> </ul> <p>Clients can cancel pending requests at any time by calling <code translate="no" dir="ltr">cancelModelLoad(request)</code>.</p> <h2 id="hal-integration">Scheduling HAL integration</h2> <p>Device-specific vendor implementations integrate with the platform scheduler by implementing the <a href="https://cs.android.com/android/platform/superproject/+/android-latest-release:hardware/interfaces/npu/aidl/android/hardware/npu/IScheduling.aidl"><code translate="no" dir="ltr">IScheduling.aidl</code></a> service interface in the <code translate="no" dir="ltr">android.hardware.npu</code> package.</p> <h3 id="scheduling-config">Configure UID priorities and access control</h3> <p>The <code translate="no" dir="ltr">npu</code> system service pushes per-UID priority values and access rules to the vendor HAL using <code translate="no" dir="ltr">setSchedulingConfigs</code> and <code translate="no" dir="ltr">updateSchedulingConfigs</code> with the <a href="https://cs.android.com/android/platform/superproject/+/android-latest-release:hardware/interfaces/npu/aidl/android/hardware/npu/SchedulingConfig.aidl"><code translate="no" dir="ltr">SchedulingConfig.aidl</code></a> parcelable:</p> 
+<pre>package android.hardware.npu;
+
+@VintfStability
+parcelable SchedulingConfig {
+    const int MIN_PRIORITY = 0;
+    const int MAX_PRIORITY = 1000;
+    int uid;
+    int priority;
+    boolean hasDirectAccess;
+    boolean canAttributeOtherUid;
+}
+</pre> <p>Each field in <code translate="no" dir="ltr">SchedulingConfig</code> controls how the vendor NPU driver arbitrates work submitted by a user identifier (UID):</p> <table> <thead> <tr> <th>Field or constant</th> <th>Description</th> </tr> </thead> <tbody> <tr> <td>
+<code translate="no" dir="ltr">MIN_PRIORITY</code> and <code translate="no" dir="ltr">MAX_PRIORITY</code>
+</td> <td> Valid priority bounds (<code translate="no" dir="ltr">0</code> to <code translate="no" dir="ltr">1000</code>), where <code translate="no" dir="ltr">MIN_PRIORITY</code> (<code translate="no" dir="ltr">0</code>) represents the highest scheduling priority and <code translate="no" dir="ltr">MAX_PRIORITY</code> (<code translate="no" dir="ltr">1000</code>) represents the lowest scheduling priority. </td> </tr> <tr> <td><code translate="no" dir="ltr">uid</code></td> <td>Linux UID of the client app or system service.</td> </tr> <tr> <td><code translate="no" dir="ltr">priority</code></td> <td> Platform importance score in the range <code translate="no" dir="ltr">0</code> to <code translate="no" dir="ltr">1000</code>, where <code translate="no" dir="ltr">0</code> is highest priority. Derived from <code translate="no" dir="ltr">ActivityManager</code> process state so foreground apps outrank cached or background processes. </td> </tr> <tr> <td><code translate="no" dir="ltr">hasDirectAccess</code></td> <td> Whether <code translate="no" dir="ltr">uid</code> can execute work directly on the NPU. If <code translate="no" dir="ltr">false</code>, the app can submit work only through an intermediary service that has direct access. </td> </tr> <tr> <td><code translate="no" dir="ltr">canAttributeOtherUid</code></td> <td> Whether a privileged intermediary service, such as AICore, is authorized to attribute NPU work to a calling client <code translate="no" dir="ltr">originalUid</code>. </td> </tr> </tbody> </table> <p>Vendor NPU schedulers must compute an effective priority in the range <code translate="no" dir="ltr">0</code> to <code translate="no" dir="ltr">2000</code> (where <code translate="no" dir="ltr">0</code> is highest priority) by adding <code translate="no" dir="ltr">SchedulingConfig.priority</code> (<code translate="no" dir="ltr">0</code> to <code translate="no" dir="ltr">1000</code>) to the client-requested job priority normalized to <code translate="no" dir="ltr">0</code> to <code translate="no" dir="ltr">1000</code>, and schedule hardware execution queues according to that effective priority. For example, if a background app submits a high-priority job, its higher <code translate="no" dir="ltr">priority</code> score lowers its effective priority (producing a higher numeric value) so it doesn't delay foreground camera or UI workloads.</p> <h3 id="task-status-profiling">Report task status and attribution</h3> <p>Vendor drivers report the lifecycle of NPU execution groups back to the platform using <a href="https://cs.android.com/android/platform/superproject/+/android-latest-release:hardware/interfaces/npu/aidl/android/hardware/npu/WorkInfo.aidl"><code translate="no" dir="ltr">WorkInfo.aidl</code></a>:</p> 
+<pre>package android.hardware.npu;
+
+import android.hardware.npu.Uuid;
+
+@VintfStability
+parcelable WorkInfo {
+    int id;
+    @nullable Uuid groupId;
+    int uid;
+    int debugPid;
+    int originalUid;
+    @nullable String debugFeatureId;
+    int jobPriority;
+    int effectivePriority;
+    long timestampMs;
+    int deviceNumber;
+}
+</pre> <p>When an intermediary service with <code translate="no" dir="ltr">canAttributeOtherUid</code> enabled executes a model on behalf of a client app, <code translate="no" dir="ltr">originalUid</code> carries the originating app UID while <code translate="no" dir="ltr">uid</code> identifies the submitting service.</p> <p>This separation allows platform telemetry to attribute work to the requesting app instead of the intermediary daemon.</p> <h3 id="event-debouncing">Configure event debouncing</h3> <p>When an <code translate="no" dir="ltr">ISchedulingCallback</code> listener is registered with <code translate="no" dir="ltr">IScheduling.setCallback</code>, the HAL debounces work notifications for each UID using <code translate="no" dir="ltr">ISchedulingCallback.DEBOUNCE_DURATION_MS</code> (50 ms). Work items are considered related when they come from the same <code translate="no" dir="ltr">uid</code>. Debouncing suppresses rapid callback storms during streaming or multi-step inference runs, reducing Binder overhead and log flooding.</p> <p>Callback lifecycle states are reported through three methods on <code translate="no" dir="ltr">ISchedulingCallback</code>:</p> <ul> <li>
+<code translate="no" dir="ltr">onWorkRequested</code>: Workload is received by the vendor service or driver.</li> <li>
+<code translate="no" dir="ltr">onWorkStarted</code>: Hardware execution begins, tagged with a <code translate="no" dir="ltr">StartReason</code>: <ul> <li>
+<code translate="no" dir="ltr">StartReason.INITIAL</code>: Initial execution run for a new app request.</li> <li>
+<code translate="no" dir="ltr">StartReason.RESUMED</code>: Execution resumed after being paused (<code translate="no" dir="ltr">PAUSED</code>).</li> </ul>
+</li> <li>
+<code translate="no" dir="ltr">onWorkEnded</code>: Hardware execution stops after <code translate="no" dir="ltr">DEBOUNCE_DURATION_MS</code> elapses without related follow-up work, tagged with an <code translate="no" dir="ltr">EndReason</code>: <ul> <li>
+<code translate="no" dir="ltr">EndReason.COMPLETED</code>: Execution completed normally.</li> <li>
+<code translate="no" dir="ltr">EndReason.CANCELLED_USER</code>: Execution cancelled by the calling app.</li> <li>
+<code translate="no" dir="ltr">EndReason.CANCELLED_SYSTEM</code>: Execution preempted and cancelled by higher-priority work.</li> <li>
+<code translate="no" dir="ltr">EndReason.PAUSED</code>: Execution temporarily paused to run higher-priority work and eligible to resume with <code translate="no" dir="ltr">StartReason.RESUMED</code>.</li> <li>
+<code translate="no" dir="ltr">EndReason.FAILED</code>: Execution failed due to a driver or hardware error.</li> </ul>
+</li> </ul> <h2 id="validation">Validation</h2> <p>Validate NPU scheduling implementations with the following test suites:</p> <ul> <li>
+<strong>Vendor Test Suite (VTS):</strong> Run <code translate="no" dir="ltr">VtsHalNpuSchedulingTargetTest</code> to verify <code translate="no" dir="ltr">IScheduling</code> configuration updates, effective priority ordering, UID attribution rules, and <code translate="no" dir="ltr">ISchedulingCallback</code> debouncing.</li> </ul> <ul> <li>
+<strong>Compatibility Test Suite (CTS):</strong> Run <code translate="no" dir="ltr">CtsNpuManagerMoblyTestCases</code> to verify end-to-end foreground versus background NPU workload prioritization. For test setup instructions, see <a href="../../../compatibility/cts/npu-cts">Run NPU Manager Mobly tests</a>.</li> </ul><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://source.android.com/docs/core/perf/npu-manager/scheduling" class="_attribution-link">https://source.android.com/docs/core/perf/npu-manager/scheduling</a>
+  </p>
+</div>
