@@ -1,4 +1,4 @@
-<h1>Authorization policy</h1>  <p>The authorization policy file is a single source of truth for the Software-Defined Vehicle (SDV) communications stack authorization configuration for an SDV service bundle.</p> <p>The authorization policy file contains the permissions list for this service bundle, which specifies what the bundle can do.</p> <h2 id="proto-schema">Proto schema</h2> <p>The authorization policy file uses the textproto format for encoding relevant information.</p> <p>The proto schema of the authorization policy is as follows:</p> 
+<h1>Authorization policy</h1>  <p>The authorization policy file is a single source of truth for the Software-Defined Vehicle (SDV) communications stack authorization configuration for an SDV service bundle.</p> <p>The authorization policy file contains the permissions list for this service bundle, which specifies what the bundle can do.</p> <p>In Android 17 QPR2 and higher, when you define an <code translate="no" dir="ltr">apex</code> block using the <a href="../../../core-areas/vsidl/system-graph#security">VSIDL system graph</a>, <code translate="no" dir="ltr">vsidlc</code> automatically generates the <code translate="no" dir="ltr">AuthzPolicy</code> (<code translate="no" dir="ltr">permissions.textproto</code>) file from each service bundle's declared communication units, or you can supply a custom <code translate="no" dir="ltr">.textproto</code> policy file using the <code translate="no" dir="ltr">authz</code> resource block.</p> <h2 id="proto-schema">Proto schema</h2> <p>The authorization policy file <code translate="no" dir="ltr">AuthzPolicy</code> uses the textproto format (files with the extension <code translate="no" dir="ltr">.textproto</code>) for encoding relevant information. When you define an <code translate="no" dir="ltr">apex</code> block using the <a href="../../../core-areas/vsidl/system-graph#security">VSIDL system graph</a>, <code translate="no" dir="ltr">vsidlc</code> generates <code translate="no" dir="ltr">permissions.textproto</code> automatically from each service bundle's declared communication units, or you can supply a custom textproto file using the <code translate="no" dir="ltr">authz</code> resource block in <code translate="no" dir="ltr">service_bundle_manifest</code>.</p> <p>The proto schema of the authorization policy is as follows:</p> 
 <pre>message AuthzPolicy {
   // Optional. List of permissions to publish Data Tunnel publications.
   repeated Publisher publisher = 4;
@@ -91,17 +91,57 @@ message Client {
   // Should only be set to 'true' if the 'channel' field is not set.
   bool allow_all_channels = 3;
 }
-</pre> <h3 id="proto-schema-example">Example</h3> 
-<pre># Allows this SB to register publication of TireStatus type with "left_tire" topic only.
-publisher {
-  message: "com.sdv.TireStatus"
-  topic: "left_tire"
+</pre> <h3 id="proto-schema-example">Example</h3> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language="">package: "com.sdv"
+
+service_bundle {
+  name: "SampleServiceBundle"
+
+  # Allows this SB to register publication of TireStatus type with "left-tire" topic only.
+  publisher {
+    message: "com.sdv.TireStatus"
+    topic: "left-tire"
+    capacity: 8
+  }
+
+  # Allows this SB to subscribe to publication of TireStatus type with "left-tire" topic only.
+  subscriber {
+    message: "com.sdv.TireStatus"
+    topic: "left-tire"
+  }
+
+  # Allows this SB to implement and serve UserPreferencesManager service on the "default" channel.
+  server {
+    service: "com.sdv.UserPreferencesManager"
+    channel: "default"
+  }
+
+  # Allows this SB to discover and call UserPreferencesManager service on the "default" channel.
+  client {
+    service: "com.sdv.UserPreferencesManager"
+    channel: "default"
+  }
 }
 
-# Allows this SB to subscribe to publication of TireStatus type with "left_tire" topic only.
+apex {
+  service_bundle_manifest {
+    service_bundle: "SampleServiceBundle"
+  }
+}
+</pre>
+<aside class="note"><strong>Note:</strong><span> <code translate="no" dir="ltr">vsidlc</code> generates least-privilege permissions bound to the explicit topics and channels declared on the service bundle. To grant wildcard permissions with <code translate="no" dir="ltr">allow_all_topics: true</code> or <code translate="no" dir="ltr">allow_all_channels: true</code>, define a custom textproto file and reference it in the <code translate="no" dir="ltr">authz</code> resource block of <code translate="no" dir="ltr">service_bundle_manifest</code>.</span></aside></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language=""># Allows this SB to register publication of TireStatus type with "left-tire" topic only.
+publisher {
+  message: "com.sdv.TireStatus"
+  topic: "left-tire"
+}
+
+# Allows this SB to subscribe to publication of TireStatus type with "left-tire" topic only.
 subscriber {
   message: "com.sdv.TireStatus"
-  topic: "left_tire"
+  topic: "left-tire"
 }
 
 # Allows this SB to implement and serve UserPreferencesManager service on any channel.
@@ -115,10 +155,24 @@ client {
   service: "com.sdv.UserPreferencesManager"
   allow_all_channels: true
 }
-</pre> <h3 id="privileged-read-all-example">Privileged read-all example</h3> 
-<pre># Blanket read permission for privileged agents (e.g. Telemetry).
+</pre></section> </div> <h3 id="privileged-read-all-example">Privileged read-all example</h3> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+<p>To grant <code translate="no" dir="ltr">allow_read_all: true</code> to a privileged service bundle in a VSIDL system graph, reference a custom authorization policy file using <code translate="no" dir="ltr">authz</code> in <code translate="no" dir="ltr">service_bundle_manifest</code>:</p> 
+<pre data-language="">apex {
+  service_bundle_manifest {
+    service_bundle: "TelemetryBundle"
+    authz {
+      src: "read_all_permissions.textproto"
+    }
+  }
+}
+</pre> <p>In this example, <code translate="no" dir="ltr">read_all_permissions.textproto</code> (relative to your catalog directory) contains:</p> 
+<pre data-language=""># Blanket read permission for privileged agents (e.g. Telemetry).
 allow_read_all: true
-</pre> <h2 id="authorization-decision">Authorization decision</h2> <p>The system can make the following authorization decisions:</p> <dl> <dt>Permitted</dt> <dd>The subject's <code translate="no" dir="ltr">AuthzPolicy</code> contains the required permission rule.</dd> <dt>Explicitly denied</dt> <dd>The subject's <code translate="no" dir="ltr">AuthzPolicy</code> or the VM's <code translate="no" dir="ltr">AuthzPolicy</code> does not contain the required permission rule. A clear error message is returned indicating the missing permission.</dd> <dt>Implicitly denied</dt> <dd>System error or invalid data, such as a missing policy file, a failure to parse a name, or a missing unit definition.</dd> </dl> <h3 id="example_decision_logic">Example decision logic</h3> <p>The following steps occur when a service bundle tries to call <code translate="no" dir="ltr">com.sdv.UserPreferencesManager</code> on channel <code translate="no" dir="ltr">default</code>:</p> <ol> <li>The communications stack checks the service bundle's <code translate="no" dir="ltr">AuthzPolicy</code> for the <code translate="no" dir="ltr">client</code> permission. If the permission is missing, the request is <strong>Explicitly denied</strong>, indicating that the subject lacks permission.</li> <li>For cross-VM communication over the mesh network, the host VM's permission is checked during the Service Discovery (SD) mesh information exchange, rather than only during the access attempt. The communications stack checks the host VM's <code translate="no" dir="ltr">VmAuthzPolicy</code> to determine if the VM is allowed to interact with the service.</li> <li>If both the subject policy and the VM-level policy allow the interaction, the request is <strong>Permitted</strong>. Otherwise, it is <strong>Explicitly denied</strong>, indicating that the VM lacks permission.</li> </ol> <p>For more information about policies enforced between VMs, see <a href="vm-authz-policy">VM-level permissions</a>.</p><div class="_attribution">
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language=""># Blanket read permission for privileged agents (e.g. Telemetry).
+allow_read_all: true
+</pre></section> </div> <h2 id="authorization-decision">Authorization decision</h2> <p>The system can make the following authorization decisions:</p> <dl> <dt>Permitted</dt> <dd>The subject's <code translate="no" dir="ltr">AuthzPolicy</code> contains the required permission rule.</dd> <dt>Explicitly denied</dt> <dd>The subject's <code translate="no" dir="ltr">AuthzPolicy</code> or the VM's <code translate="no" dir="ltr">AuthzPolicy</code> does not contain the required permission rule. A clear error message is returned indicating the missing permission.</dd> <dt>Implicitly denied</dt> <dd>System error or invalid data, such as a missing policy file, a failure to parse a name, or a missing unit definition.</dd> </dl> <h3 id="example_decision_logic">Example decision logic</h3> <p>The following steps occur when a service bundle tries to call <code translate="no" dir="ltr">com.sdv.UserPreferencesManager</code> on channel <code translate="no" dir="ltr">default</code>:</p> <ol> <li>The communications stack checks the service bundle's <code translate="no" dir="ltr">AuthzPolicy</code> for the <code translate="no" dir="ltr">client</code> permission. If the permission is missing, the request is <strong>Explicitly denied</strong>, indicating that the subject lacks permission.</li> <li>For cross-VM communication over the mesh network, the host VM's permission is checked during the Service Discovery (SD) mesh information exchange, rather than only during the access attempt. The communications stack checks the host VM's <code translate="no" dir="ltr">VmAuthzPolicy</code> to determine if the VM is allowed to interact with the service.</li> <li>If both the subject policy and the VM-level policy allow the interaction, the request is <strong>Permitted</strong>. Otherwise, it is <strong>Explicitly denied</strong>, indicating that the VM lacks permission.</li> </ol> <p>For more information about policies enforced between VMs, see <a href="vm-authz-policy">VM-level permissions</a>.</p><div class="_attribution">
   <p class="_attribution-p">
     &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
     <a href="https://source.android.com/docs/automotive/sdv/workstreams/core/comms-authorization/authz-policy" class="_attribution-link">https://source.android.com/docs/automotive/sdv/workstreams/core/comms-authorization/authz-policy</a>

@@ -1,0 +1,52 @@
+<h1>Scalable UI for minimized dialer controls</h1>  <p>As part of the Scalable UI multitasking enhancements, Android 17 QPR2 introduces minimized dialer controls between the system bars. This feature lets original equipment manufacturers configure modular, space-saving call controls dedicated to active phone sessions.</p> <p>You can control active calls, such as muting the microphone, ending the call, and opening the dial pad overlay, directly from the system navigation bar while another app fills the central panel.</p> <h2 id="resources">Resources</h2> <p>This feature uses a modular architecture within the Scalable UI framework, decoupling core controller logic from display geometry:</p> <ul> <li>
+<strong>Core pod library</strong> in <code translate="no" dir="ltr">packages/apps/Car/SystemUI/pods/minimized-controls/</code>: This library contains reusable controller logic and baseline view declarations.</li> <li>
+<strong>Integration library</strong> in <code translate="no" dir="ltr">packages/apps/Car/SystemUI/samples/</code>: This library provides custom window layouts, XML panel bounds, and default runtime resource overlay (RRO) configurations.</li> </ul> <h2 id="implementation">Implementation</h2> <p>To integrate minimized dialer controls with XML configurations without adding new system APIs, configure your product layout:</p> <ol> <li>
+<p>In <code translate="no" dir="ltr">res/xml/minimized_dialer_controls_controller.xml</code>, map your minimized dialer controller ID to the core controller class:</p> 
+<pre>&lt;!-- res/xml/minimized_dialer_controls_controller.xml --&gt;
+&lt;Controller id="minimized_dialer_controls_controller"&gt;
+    &lt;ControllerName&gt;
+        com.android.systemui.car.minimizedcontrols.MinimizedDialerControlsPanelController
+    &lt;/ControllerName&gt;
+    &lt;View&gt;
+        com.android.systemui.car.minimizedcontrols.MinimizedDialerControlsView
+    &lt;/View&gt;
+&lt;/Controller&gt;
+</pre>
+</li> <li>
+<p>In your release configuration, such as <code translate="no" dir="ltr">res/xml/minimized_dialer_controls_panel.xml</code>, configure the window bounds using the <code translate="no" dir="ltr">&lt;DecorPanel&gt;</code> schema:</p> 
+<pre>&lt;!-- res/xml/minimized_dialer_controls_panel.xml --&gt;
+&lt;DecorPanel id="minimized_dialer_controls_panel"
+            defaultVariant="@id/closed"
+            displayId="0"
+            controller="@xml/minimized_dialer_controls_controller"&gt;
+
+    &lt;Variant id="@id/base"&gt;
+        &lt;Layer layer="102"/&gt;
+    &lt;/Variant&gt;
+
+    &lt;!-- Open View Variant --&gt;
+    &lt;Variant id="@id/open" parent="@id/base"&gt;
+        &lt;Visibility isVisible="true"/&gt;
+        &lt;Bounds left="@dimen/minimized_controls_left"
+                width="@dimen/minimized_controls_width"
+                bottom="100%"
+                height="@dimen/navigation_bar_height"/&gt;
+    &lt;/Variant&gt;
+
+    &lt;!-- Closed View Variant --&gt;
+    &lt;Variant id="@id/closed" parent="@id/base"&gt;
+        &lt;Visibility isVisible="false"/&gt;
+        &lt;Bounds left="@dimen/minimized_controls_left"
+                top="100%"
+                width="@dimen/minimized_controls_width"
+                height="@dimen/navigation_bar_height"/&gt;
+    &lt;/Variant&gt;
+
+&lt;/DecorPanel&gt;
+</pre>
+</li> <li><p>In your samples directory, <code translate="no" dir="ltr">packages/apps/Car/SystemUI/samples/</code>, build an RRO to override layout dimensions and position anchors to match your custom display geometry.</p></li> </ol> <h2 id="requirements-and-validation">Requirements and validation</h2> <p>This feature doesn't introduce CDD, GMS, or VSR requirements. You can verify the implementation through automated integration tests and manual tasks.</p> <p>To automatically verify the feature, run these integration test suites:</p> <ul> <li><code translate="no" dir="ltr">atest CarSystemUITests:MinimizedDialerViewModelTest</code></li> </ul> <p>To manually verify the feature on a target automotive device, perform these tasks:</p> <ul> <li>Confirm that the minimized panel hides on <code translate="no" dir="ltr">_System_OnHomeEvent</code> and appears when opening background applications during an active phone call, such as navigation.</li> <li>Confirm that tapping the mute, end call, and dial pad controls triggers the expected call actions on the active telephony session.</li> <li>Confirm that tapping the profile button opens the full Dialer app.</li> </ul><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://source.android.com/docs/automotive/scalableui/minimized-dialer-controls" class="_attribution-link">https://source.android.com/docs/automotive/scalableui/minimized-dialer-controls</a>
+  </p>
+</div>

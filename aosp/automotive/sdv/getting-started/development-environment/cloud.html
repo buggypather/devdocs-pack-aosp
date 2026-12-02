@@ -1,39 +1,179 @@
-<h1>Cloud development</h1>  <p><a href="https://cloud.google.com/workstations">Cloud Workstations</a> in Google Cloud let you develop SDV without needing a local machine. You need access to a <a href="https://cloud.google.com">Google Cloud</a> project before continuing. Reach out to your Google point of contact if you don't have access to a Google Cloud project. <a href="https://explore.qwiklabs.com/">Qwiklabs</a> environments are available for temporary evaluation.</p> <h2 id="workflows">Workflows</h2> <p>This guide applies to both:</p> <ul> <li><p><strong>Individual developers:</strong> For individual developers setting up their own environment.</p></li> <li><p><strong>Organizations:</strong> For administrators setting up a reusable workstation configuration for their organization. After following this guide, proceed to <a href="organization-setup">Organization setup</a>.</p></li> </ul> <h2 id="environment-setup">Environment setup</h2> <p>Follow these steps to configure your Google Cloud environment and deploy the workstation resources.</p> <h3 id="set-environment-variables">Set environment variables</h3> <ol> <li>
-<p>Launch <a href="https://docs.cloud.google.com/shell/docs/launching-cloud-shell#launch_from_the">Cloud Shell</a> in your Google Cloud project.</p> <aside class="note"><strong>Note:</strong><span> Run all scripts on this page in Cloud Shell.</span></aside>
-</li> <li>
-<p>Set the environment variables specific to your Google Cloud project. These variables are used in the scripts that follow.</p> <ul> <li>If you're using the Qwiklabs environment: <ol> <li>Run the script from the Qwiklabs page.</li> </ol>
-</li> <li>
-<p>If you're using your own Google Cloud project:</p> <ol> <li>
-<p>Find your project ID and username in Cloud Shell.</p> <p>Regions and zones can be found in <a href="https://cloud.google.com/about/locations">Cloud locations</a>. If they aren't specified, <code translate="no" dir="ltr">us-central1</code> is used as the region and <code translate="no" dir="ltr">us-central1-c</code> is used as the zone.</p>
-</li> <li>
-<p>Edit the following script with the correct information and run it:</p> 
-<pre># REQUIRED
-export TF_VAR_gcp_project_id=GCP Project ID
-export TF_VAR_gcp_username=GCP Username
-# OPTIONAL
-export TF_VAR_gcp_region=Region to use for the resources (default: us-central1)
-export TF_VAR_gcp_zone=Zone to use for the resources (default: us-central1-c)
+<h1>Cloud development</h1>  <p><a href="https://cloud.google.com/workstations">Cloud Workstations</a> in <a href="https://cloud.google.com">Google Cloud</a> lets you launch a prebuilt Android 17 AAOS SDV development environment in your browser without downloading or compiling a 400 GB AOSP source tree. Using the public prebuilt container and Compute Engine disk image in <code translate="no" dir="ltr">aaos-artifacts</code>, you can boot a dual-VM Display Safety Cuttlefish digital twin and iterate on SDV service bundles in about 30 minutes.</p> <h2 id="workflows">Before you begin</h2> <p>Review the following scope, hardware, and billing details before you deploy:</p> <ul> <li>
+<strong>Supported workflows:</strong> Individual developers can provision a personal workstation directly from the prebuilt Android 17 artifacts on this page. For simplicity, the steps below use imperative <code translate="no" dir="ltr">gcloud</code> commands in Cloud Shell, whereas platform or DevOps teams typically manage workstation infrastructure declaratively (for example, with Terraform and GitOps pipelines; if your organization adopts <a href="https://github.com/GoogleCloudPlatform/horizon-sdv"><code translate="no" dir="ltr">horizon-sdv</code></a>, it can provision this workstation infrastructure centrally for your team). Organization administrators setting up shared team configurations, custom source snapshots, or from-scratch container images can proceed to <a href="organization-setup">Organization setup</a>.</li> <li>
+<strong>Cloud-only execution and quota:</strong> The prebuilt workstation container requires Google Cloud Workstations nested virtualization (<code translate="no" dir="ltr">n1-standard-32</code>), its companion 1,000 GB regional <code translate="no" dir="ltr">pd-ssd</code> persistent home disk snapshot, and regional quota in <code translate="no" dir="ltr">us-central1</code> or <code translate="no" dir="ltr">europe-west4</code> for 32 N1 vCPUs, 2,000 GB of regional SSD persistent disk (<code translate="no" dir="ltr">SSD_TOTAL_GB</code>, because the 1,000 GB regional home disk is replicated across two zones), and one optional NVIDIA T4 GPU. It doesn't run on local Linux, macOS, or Windows machines. For local or self-managed Linux host builds, see <a href="local">Local development</a>.</li> <li>
+<strong>Included Android 17 artifacts and optional CARLA install:</strong> The prebuilt home snapshot includes a synced Android 17 AOSP checkout at <code translate="no" dir="ltr">~/Workspace/aaos-26q2</code>, compiled <code translate="no" dir="ltr">sdv_media_har_cf</code> (in <code translate="no" dir="ltr">~/Workspace/aaos-26q2/out</code>, with the high availability renderer (HAR), safety monitor, and SDV Core runtime) and <code translate="no" dir="ltr">sdv_ivi_cf_ds</code> (in <code translate="no" dir="ltr">~/Workspace/aaos-26q2/out-ivi</code>, with AAOS IVI and the <code translate="no" dir="ltr">DriverUI</code> reference cluster app staged through <code translate="no" dir="ltr">DriverUIPrebuilt</code>, overriding the default AOSP <code translate="no" dir="ltr">DriverUIStubApp</code> placeholder) targets, sample service bundles from <a href="https://github.com/google/aaos-sdv-demos"><code translate="no" dir="ltr">aaos-sdv-demos</code></a> (under <code translate="no" dir="ltr">system/software_defined_vehicle/samples/car_controller</code>), <code translate="no" dir="ltr">vsidlc</code>, and Android Studio for Platform (ASfP) preconfigured at <code translate="no" dir="ltr">~/Workspace/asfp-project</code>. Because <code translate="no" dir="ltr">DriverUIPrebuilt</code> is already staged in <code translate="no" dir="ltr">~/Workspace/aaos-26q2/packages/apps/Car/DriverUIPrebuilt</code>, rebuilding <code translate="no" dir="ltr">sdv_ivi_cf_ds</code> on the workstation preserves <code translate="no" dir="ltr">DriverUI</code> (unlike a fresh open-source AOSP checkout, where <code translate="no" dir="ltr">packages/apps/Car/DriverUIPrebuilt</code> is empty and <code translate="no" dir="ltr">sdv_ivi_cf_ds</code> builds <code translate="no" dir="ltr">DriverUIStubApp</code> by default). To respect third-party simulator licensing, the CARLA 3D simulator isn't preinstalled in the image; you can install it on first boot with a single command (<code translate="no" dir="ltr">install_carla</code>, approximately 10 minutes).</li> <li>
+<strong>Cost controls and ongoing charges:</strong> The <code translate="no" dir="ltr">gcloud</code> configuration on this page sets <code translate="no" dir="ltr">--pool-size=0</code> (disabling warm-pool instances while stopped), <code translate="no" dir="ltr">--idle-timeout=7200</code> (7,200 seconds, or 2 hours of inactivity before automatic shutdown), and <code translate="no" dir="ltr">--running-timeout=43200</code> (43,200 seconds, or 12 hours of maximum continuous session runtime). Stopping the workstation stops VM, GPU, and per-vCPU workstation charges, while the workstation cluster control plane (<code translate="no" dir="ltr">sdv-cluster</code>), the 1,000 GB two-zone regional <code translate="no" dir="ltr">pd-ssd</code> home disk (billed at twice the zonal <code translate="no" dir="ltr">pd-ssd</code> rate), and <code translate="no" dir="ltr">sdv-android17-home-snapshot</code> continue to accrue charges until deleted. For stop and teardown commands, see <a href="#cleanup">Stop or delete resources</a>.</li> </ul> <h2 id="environment-setup">Environment setup</h2> <p>Run all setup commands in <a href="https://docs.cloud.google.com/shell/docs/launching-cloud-shell#launch_from_the">Cloud Shell</a> inside a Google Cloud project where you have permissions to enable APIs, create and attach service accounts (<code translate="no" dir="ltr">roles/iam.serviceAccountUser</code> or <code translate="no" dir="ltr">roles/owner</code>), and manage Compute Engine and Cloud Workstations resources. One-time project setup takes about 30 minutes total (mostly creating <code translate="no" dir="ltr">sdv-cluster</code>), while subsequent starts take 3 to 5 minutes.</p> <h3 id="set-environment-variables">Set environment variables and enable APIs</h3> <ol> <li>Open <a href="https://docs.cloud.google.com/shell/docs/launching-cloud-shell#launch_from_the">Cloud Shell</a> in your Google Cloud project.</li> <li>
+<p>Set your project ID, region, temporary seed-disk zone, and two workstation replica zones, and enable the Compute Engine, IAM, and Cloud Workstations APIs. Public container replicas exist only in <code translate="no" dir="ltr">us-central1</code> and <code translate="no" dir="ltr">europe-west4</code>, so set <code translate="no" dir="ltr">REGION</code> to one of those two regions, set <code translate="no" dir="ltr">ZONE</code> to any zone in <code translate="no" dir="ltr">REGION</code> (used only for the temporary <code translate="no" dir="ltr">sdv-seed-disk</code>), and set <code translate="no" dir="ltr">REPLICA_ZONES</code> to two zones in <code translate="no" dir="ltr">REGION</code> with NVIDIA T4 GPU availability (for example, <code translate="no" dir="ltr">us-central1-a,us-central1-b</code> or <code translate="no" dir="ltr">europe-west4-a,europe-west4-b</code>). For more information, see <a href="https://cloud.google.com/workstations/docs/available-gpus#gpu_availability_by_region_and_zone">GPU availability by region and zone</a>:</p> 
+<pre>export PROJECT_ID=YOUR_GCP_PROJECT_ID
+export REGION=us-central1
+export ZONE=us-central1-a
+export REPLICA_ZONES=us-central1-a,us-central1-b
+
+gcloud config set project "${PROJECT_ID}"
+gcloud services enable compute.googleapis.com iam.googleapis.com \
+  workstations.googleapis.com
 </pre>
-</li> </ol>
-</li> </ul>
-</li> </ol> <h3 id="get-setup-scripts">Get the setup scripts</h3> <p>Request access to the <code translate="no" dir="ltr">sdv-setup</code> repository from your Google contact and clone it to <code translate="no" dir="ltr">~/dev/sdv-setup</code>. For the telemetry repositories, see <a href="../tooling-repositories">Access GitHub repositories</a>.</p> <aside class="tip"><strong>Tip:</strong><span> Ensure cloned repositories have the correct file permissions using <code translate="no" dir="ltr">umask 0022</code>.</span></aside> <h3 id="create-container-repository">Create a container repository</h3> <aside class="note"><strong>Note:</strong><span> If your Cloud Shell session disconnects, revisit <a href="#set-environment-variables">Set environment variables</a> before continuing.</span></aside> <p>Apply the Terraform configuration to create a container repository:</p> 
-<pre>cd ~/dev/sdv-setup/tf/container_repo
-terraform init
-terraform apply -auto-approve
-</pre> <p>This script completes in about two minutes.</p> <h3 id="build-docker-container-image">Build the Docker container image</h3> <aside class="note"><strong>Note:</strong><span> If your Cloud Shell session was disconnected, revisit <a href="#set-environment-variables">Set environment variables</a> before continuing.</span></aside> <p>Build the Docker image for Cloud Workstations:</p> 
-<pre>cd ~/dev/sdv-setup/docker/android-studio-for-platform
-gcloud builds submit --timeout=3h --substitutions=_IMAGE_NAME=${TF_VAR_gcp_region}-docker.pkg.dev/${TF_VAR_gcp_project_id}/aaos-sdv/android-studio-for-platform-canary,_ASFP_VERSION=canary
-</pre> <p>This script completes in about one hour. After it finishes, the container image is stored in Artifact Registry.</p> <aside class="note"><strong>Note:</strong><span> If your Cloud Shell session disconnects before the build completes or you get an error message stating <code translate="no" dir="ltr">gcloud crashed</code>, the build will continue running in the background. To check its progress, type <strong>Cloud Build</strong> in the search bar, and then click the top result. Find the latest build in the <strong>Build history</strong> table. If it is still in progress, wait for it to complete before continuing.</span></aside> <h3 id="deploy-developer-environment">Deploy the developer environment</h3> <aside class="note"><strong>Note:</strong><span> If your Cloud Shell session disconnects, revisit <a href="#set-environment-variables">Set environment variables</a> before continuing.</span></aside> <p>Apply the Terraform configuration to create the developer environment:</p> 
-<pre>cd ~/dev/sdv-setup/tf/dev_env
-terraform init
-terraform apply -auto-approve
-</pre> <p>This script completes in about 20 minutes.</p> <h2 id="use-cloud-workstations">Use Cloud Workstations</h2> <p>Learn how to launch your workstation, access the clipboard, and manage activities.</p> <h3 id="launch-the-workstation">Launch the workstation</h3> <ol> <li><p>In the <strong>Google Cloud console</strong>, enter "Cloud Workstations" into the search bar. Under the <strong>Products &amp; pages</strong> section, click <strong>Cloud Workstations</strong>.</p></li> <li>
-<p>In the navigation menu, click <strong>Workstations</strong>.</p> <aside class="note"><strong>Note:</strong><span> If you don't see this option, open the main menu, and then click <strong>View all products</strong>. In the <strong>Tools</strong> section, click <strong>Cloud Workstations</strong>. The <strong>Workstations</strong> option should now be in the navigation menu.</span></aside>
-</li> <li><p>In the list of workstations, click <strong>Start</strong> in the <strong>Quick actions</strong> column for the workstation named <code translate="no" dir="ltr">work-station</code>.</p></li> <li>
-<p>After the workstation starts, click <strong>Launch</strong> in the <strong>Quick actions</strong> column for the same workstation.</p> <p>A new window opens showing a desktop interface. If an error appears, wait one minute and refresh the page.</p>
-</li> </ol> <h3 id="clipboard-access">Clipboard access</h3> <p>You can copy and paste between your local machine and Cloud Workstations through a special interface. On the screen left edge, a small gray arrow is centered vertically. Clicking the arrow opens a small menu with five buttons. Click the <strong>Clipboard</strong> icon.</p> <p>Manage your clipboard in the workstation using the text area that appears. To paste text from your local machine to the workstation, add text to the box, then paste it. To copy text from the workstation, copy it. The text then appears in the box, where you can copy it again and paste it onto your local machine.</p> <h3 id="activities-overview">Activities overview</h3> <p>You can start apps in the <a href="https://help.ubuntu.com/stable/ubuntu-help/shell-introduction.html.en">activities overview</a>:</p> <ol> <li><p>In the top bar, go to <strong>Activities overview</strong>.</p></li> <li><p>To filter the list of apps, enter the name of the app in the top search bar.</p></li> <li><p>To launch an app, click the respective icon.</p></li> </ol> <h2 id="get-started">Next steps</h2> <p>Your development environment is set up and you're ready to start building with SDV. Follow the next steps depending on your <a href="#workflows">workflow</a>:</p> <ul> <li>
-<p><strong>Individual developers:</strong> Learn how to download, build, and run the targets:</p> <ul> <li><p><a href="../build">Download, build, and run</a>: Covers repository initialization and source code download.</p></li> <li><p><a href="../ide-setup#setup-project">Set up an AAOS SDV project</a>: Set up a project in the included Android Studio for Platform IDE.</p></li> <li><p><a href="../../display-safety/get-started">Get started with Display Safety</a>: Covers specific architecture and build steps for Display Safety and IVI components.</p></li> </ul>
-</li> <li><p><strong>Organizations:</strong> Proceed with <a href="organization-setup">Organization setup</a>.</p></li> </ul><div class="_attribution">
+</li> </ol> <h3 id="seed-home-snapshot">Seed a project-local home snapshot</h3> <p>Cloud Workstations persistent home directories initialize from a project-local Compute Engine snapshot (<code translate="no" dir="ltr">--pd-source-snapshot</code>). Create a temporary seed disk from the pinned Android 17 image (<code translate="no" dir="ltr">sdv-asfp-public-img-20261105-094632</code>) in <code translate="no" dir="ltr">aaos-artifacts</code>, snapshot it into regional storage (<code translate="no" dir="ltr">--storage-location</code>) alongside your workstation cluster, and delete the temporary disk:</p> 
+<pre>gcloud compute disks create sdv-seed-disk \
+  --zone="${ZONE}" \
+  --image-project="aaos-artifacts" \
+  --image="sdv-asfp-public-img-20261105-094632" \
+  --type="pd-ssd"
+
+gcloud compute snapshots create sdv-android17-home-snapshot \
+  --source-disk="sdv-seed-disk" \
+  --source-disk-zone="${ZONE}" \
+  --storage-location="${REGION}"
+
+gcloud compute disks delete sdv-seed-disk \
+  --zone="${ZONE}" \
+  --quiet
+</pre> <p>This step completes in about 4 minutes.</p> <h3 id="deploy-developer-environment">Deploy the workstation resources</h3> <aside class="note"><strong>Note:</strong><span> If your Cloud Shell session disconnects, re-export <code translate="no" dir="ltr">PROJECT_ID</code>, <code translate="no" dir="ltr">REGION</code>, <code translate="no" dir="ltr">ZONE</code>, and <code translate="no" dir="ltr">REPLICA_ZONES</code> from <a href="#set-environment-variables">Set environment variables and enable APIs</a> before continuing.</span></aside> <ol> <li>
+<p>Create a dedicated VM service account for the workstation and grant logging and monitoring write roles. Because <code translate="no" dir="ltr">aaos-artifacts</code> grants read access to <code translate="no" dir="ltr">allAuthenticatedUsers</code>, attaching a service account lets Cloud Workstations authenticate container pulls automatically without cross-project IAM requests:</p> 
+<pre>gcloud iam service-accounts create sdv-ws-runner \
+  --display-name="AAOS SDV Workstation Runner"
+
+gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+  --member="serviceAccount:sdv-ws-runner@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --role="roles/logging.logWriter"
+
+gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+  --member="serviceAccount:sdv-ws-runner@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --role="roles/monitoring.metricWriter"
+</pre>
+</li> <li>
+<p>Create the workstation cluster (takes about 15 to 20 minutes once per project and region):</p> 
+<pre>gcloud workstations clusters create sdv-cluster \
+  --region="${REGION}"
+</pre>
+</li> <li>
+<p>Create the workstation configuration and <code translate="no" dir="ltr">sdv-workstation</code> instance using the pinned Android 17 container (<code translate="no" dir="ltr">sdv-asfp-public:20261105-094632</code>) and your <code translate="no" dir="ltr">sdv-android17-home-snapshot</code>:</p> 
+<pre>gcloud workstations configs create sdv-android17-config \
+  --cluster="sdv-cluster" \
+  --region="${REGION}" \
+  --replica-zones="${REPLICA_ZONES}" \
+  --machine-type="n1-standard-32" \
+  --accelerator-type="nvidia-tesla-t4" \
+  --accelerator-count=1 \
+  --enable-nested-virtualization \
+  --pool-size=0 \
+  --idle-timeout=7200 \
+  --running-timeout=43200 \
+  --service-account="sdv-ws-runner@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --container-custom-image="${REGION}-docker.pkg.dev/aaos-artifacts/sdv-images/sdv-asfp-public:20261105-094632" \
+  --pd-disk-type="pd-ssd" \
+  --pd-source-snapshot="projects/${PROJECT_ID}/global/snapshots/sdv-android17-home-snapshot"
+
+gcloud workstations create sdv-workstation \
+  --cluster="sdv-cluster" \
+  --config="sdv-android17-config" \
+  --region="${REGION}"
+</pre>
+</li> </ol> <aside class="tip"><strong>Tip:</strong><span> If your target region has no NVIDIA T4 GPU quota or capacity and you don't need the CARLA 3D simulator, omit <code translate="no" dir="ltr">--accelerator-type="nvidia-tesla-t4"</code> and <code translate="no" dir="ltr">--accelerator-count=1</code> (and pick any two <code translate="no" dir="ltr">n1-standard-32</code> zones in <code translate="no" dir="ltr">${REGION}</code> for <code translate="no" dir="ltr">--replica-zones</code>). Dual-VM Cuttlefish, Display Safety, and service bundle builds run on CPU rendering.</span></aside> <h2 id="use-cloud-workstations">Use Cloud Workstations</h2> <p>Launch the remote desktop, start the dual-VM simulation, and deploy service bundle changes.</p> <h3 id="launch-the-workstation">Launch the workstation</h3> <ol> <li>In the Google Cloud console search bar, enter <code translate="no" dir="ltr">Cloud Workstations</code> and select <strong>Cloud Workstations</strong>.</li> <li>In the navigation menu, click <strong>Workstations</strong>.</li> <li>Locate <code translate="no" dir="ltr">sdv-workstation</code> and click <strong>Start</strong> in the <strong>Quick actions</strong> column. Starting a stopped workstation takes about 3 to 5 minutes.</li> <li>After the status changes to <strong>Running</strong>, click <strong>Launch</strong> to open the Linux remote desktop in a new browser tab. If a connection error appears while the desktop service initializes, wait 30 seconds and refresh the tab.</li> </ol> <h3 id="run-simulation">Run the dual-VM simulation and CARLA</h3> <p>Start the Cuttlefish virtual devices (and optional CARLA simulator) before opening Android Studio for Platform so the IDE window doesn't cover the cluster displays and its JVM heap doesn't contend with initial boot:</p> <ol> <li>
+<p>Open a terminal in the remote desktop and boot the dual-VM Display Safety Cuttlefish setup (<code translate="no" dir="ltr">vm0</code> running <code translate="no" dir="ltr">sdv_media_har_cf</code> on ADB serial <code translate="no" dir="ltr">0.0.0.0:6520</code> and <code translate="no" dir="ltr">vm1</code> running <code translate="no" dir="ltr">sdv_ivi_cf_ds</code> on ADB serial <code translate="no" dir="ltr">0.0.0.0:6521</code>; run <code translate="no" dir="ltr">clear_2vm</code> later if you want to stop and reset both instances):</p> 
+<pre>launch_2vm
+</pre>
+</li> <li>
+<p>Open the Cuttlefish web display viewer in Chrome:</p> 
+<pre>visualize_cvd
+</pre> <p>Chrome displays the AAOS IVI screen and the composited HAR and <code translate="no" dir="ltr">DriverUI</code> instrument cluster side by side by default. If the displays appear stacked vertically, click the layout toggle icon in the top-right corner of the Cuttlefish web UI.</p>
+</li> <li>
+<p>(Optional) To stream live vehicle speed, RPM, and day-to-night lighting signals from the CARLA 3D simulator over SOME/IP, open a second terminal and install CARLA once onto your persistent home disk (takes about 10 minutes):</p> 
+<pre>install_carla
+</pre>
+<aside class="note"><strong>Note:</strong><span> Ignore any legacy <code translate="no" dir="ltr">someip-bridge</code> directory message printed at the end of <code translate="no" dir="ltr">install_carla</code>. Start the simulator and bridge directly with <code translate="no" dir="ltr">launch_carla</code>.</span></aside>
+</li> <li>
+<p>After installation finishes, start CARLA and arrange the CARLA and Chrome windows side by side to observe live cluster updates:</p> 
+<pre>launch_carla
+</pre>
+</li> </ol> <h3 id="iterate-service-bundles">Modify and deploy SDV service bundles</h3> <p>Once the virtual devices are running, you can iterate on Rust or C++ service bundles using either ASfP or command-line tools:</p> <ul> <li>
+<strong>In ASfP:</strong> Open a terminal and run <code translate="no" dir="ltr">asfp</code>. ASfP opens the preconfigured <code translate="no" dir="ltr">~/Workspace/asfp-project</code> workspace on <code translate="no" dir="ltr">services/AirbagTester/src/main.rs</code> (under <code translate="no" dir="ltr">system/software_defined_vehicle/samples/car_controller/</code>) from the Google Automotive Partner Bootcamp (GAPB) demo bundle, with the <code translate="no" dir="ltr">Deploy com.android.sdv.sample.gapb</code> run configuration selected. In the top toolbar, select <strong>Google Software-Defined Vehicle Core</strong> in the device target menu (because two Cuttlefish VMs are running), and click the green <strong>Run</strong> button next to <code translate="no" dir="ltr">Deploy com.android.sdv.sample.gapb</code> to rebuild and deploy an updated APEX in under a minute. For more information, see <a href="../ide-setup">Set up an IDE for SDV development</a>.</li> <li>
+<p><strong>From the command line or AI coding assistants:</strong> Run the following steps from the prebuilt AOSP checkout at <code translate="no" dir="ltr">~/Workspace/aaos-26q2</code>:</p> <ol> <li>
+<p>Select the precompiled build environment for your target VM so Soong reuses its existing output directory (<code translate="no" dir="ltr">lunch_media</code> selects <code translate="no" dir="ltr">sdv_media_har_cf</code> with default <code translate="no" dir="ltr">out/</code> for <code translate="no" dir="ltr">vm0</code>, and <code translate="no" dir="ltr">lunch_ivi</code> selects <code translate="no" dir="ltr">sdv_ivi_cf_ds</code> with <code translate="no" dir="ltr">OUT_DIR=out-ivi</code> for <code translate="no" dir="ltr">vm1</code>; if configuring a shell manually without these workstation helpers, export <code translate="no" dir="ltr">OUT_DIR</code> before running <code translate="no" dir="ltr">source build/envsetup.sh</code> and <code translate="no" dir="ltr">lunch</code>):</p> 
+<pre>cd ~/Workspace/aaos-26q2
+lunch_media
+</pre>
+</li> <li>
+<p>Edit your service bundle source (for example, uncomment the publish loop in <code translate="no" dir="ltr">services/AirbagTester/src/main.rs</code> under <code translate="no" dir="ltr">system/software_defined_vehicle/samples/car_controller/</code>), increment <code translate="no" dir="ltr">"version"</code> in its <code translate="no" dir="ltr">apex/apex_manifest.json</code> (for example, from <code translate="no" dir="ltr">1</code> to <code translate="no" dir="ltr">2</code>), and build only the APEX module:</p> 
+<pre>m com.android.sdv.sample.gapb
+</pre>
+</li> <li>
+<p>Stage the rebuilt <code translate="no" dir="ltr">.apex</code> onto the matching Cuttlefish device serial and reboot to activate it:</p> <ul> <li>
+<p><strong>On <code translate="no" dir="ltr">vm0</code> (<code translate="no" dir="ltr">sdv_media_har_cf</code> or <code translate="no" dir="ltr">sdv_core_cf</code>, serial <code translate="no" dir="ltr">0.0.0.0:6520</code>):</strong> Push <code translate="no" dir="ltr">$OUT/product/apex/&lt;module&gt;.apex</code> to <code translate="no" dir="ltr">/data/mydir/</code> and stage it with <code translate="no" dir="ltr">sdv_update_manager_client</code>:</p> 
+<pre>adb -s 0.0.0.0:6520 root &amp;&amp; adb -s 0.0.0.0:6520 wait-for-device
+adb -s 0.0.0.0:6520 shell mkdir -p /data/mydir
+adb -s 0.0.0.0:6520 push \
+  "$OUT/product/apex/com.android.sdv.sample.gapb.apex" /data/mydir/
+adb -s 0.0.0.0:6520 shell \
+  /apex/com.android.sdv.sample.update_manager.client/bin/sdv_update_manager_client \
+  prepare service-bundle --boot_attempts 2 \
+  --apex_path /data/mydir/com.android.sdv.sample.gapb.apex
+adb -s 0.0.0.0:6520 shell \
+  /apex/com.android.sdv.sample.update_manager.client/bin/sdv_update_manager_client \
+  activate
+adb -s 0.0.0.0:6520 reboot
+</pre> <p>After <code translate="no" dir="ltr">vm0</code> reboots, wait for ADB and finalize the staged update:</p> 
+<pre>adb -s 0.0.0.0:6520 wait-for-device &amp;&amp; \
+  adb -s 0.0.0.0:6520 root &amp;&amp; \
+  adb -s 0.0.0.0:6520 wait-for-device
+adb -s 0.0.0.0:6520 shell \
+  /apex/com.android.sdv.sample.update_manager.client/bin/sdv_update_manager_client \
+  status
+adb -s 0.0.0.0:6520 shell \
+  /apex/com.android.sdv.sample.update_manager.client/bin/sdv_update_manager_client \
+  commit
+</pre>
+</li> <li><p><strong>On <code translate="no" dir="ltr">vm1</code> (<code translate="no" dir="ltr">sdv_ivi_cf_ds</code>, serial <code translate="no" dir="ltr">0.0.0.0:6521</code>):</strong> Run <code translate="no" dir="ltr">lunch_ivi</code> first so <code translate="no" dir="ltr">$OUT</code> points at <code translate="no" dir="ltr">out-ivi/</code>, build your module (<code translate="no" dir="ltr">m &lt;module_name&gt;</code>), stage the updatable IVI APEX from its target partition directory (for example, <code translate="no" dir="ltr">$OUT/vendor/apex/</code> for vendor APEXes such as <code translate="no" dir="ltr">com.oem.sdv.authz</code>, or <code translate="no" dir="ltr">$OUT/product/apex/</code> for product APEXes) with <code translate="no" dir="ltr">adb -s 0.0.0.0:6521 install --staged
+"$OUT/&lt;partition&gt;/apex/&lt;module_name&gt;.apex"</code>, and reboot with <code translate="no" dir="ltr">adb -s 0.0.0.0:6521 reboot</code> (or use the workstation wrapper <code translate="no" dir="ltr">update_apex --vm ivi &lt;module_name&gt;</code>).</p></li> </ul>
+</li> </ol> <p>For AI-assisted editing in Antigravity CLI (<code translate="no" dir="ltr">agy</code>) or other coding agents that read <code translate="no" dir="ltr">AGENTS.md</code>, copy the Android 17 <code translate="no" dir="ltr">AGENTS.md</code> context templates into your module directory. For more information, see <a href="../../core-areas/vsidl/create-apex#fast-updates">Fast service bundle updates during development</a> and <a href="../ide-setup#gemini-agent-context">Add SDV context for AI assistants</a>.</p>
+</li> </ul> <h3 id="clipboard-access">Clipboard access</h3> <p>The remote desktop streams over Selkies WebRTC and syncs with your browser clipboard. Grant clipboard permission in your browser if prompted, and then use standard copy and paste shortcuts (or <strong>Ctrl+Shift+C</strong>, <strong>Ctrl+Shift+V</strong>, or right-click <strong>Paste</strong> inside the Linux terminal) to transfer text between your local machine and the workstation. If your browser blocks automatic clipboard sync, open the Selkies sidebar from the left edge of the viewport to copy and paste text manually.</p> <h3 id="desktop-navigation">Desktop navigation and applications</h3> <p>The workstation runs a lightweight Openbox and <code translate="no" dir="ltr">tint2</code> desktop rather than GNOME, with Antigravity IDE snapped to the left side of the screen and an initial terminal window open on the right. To open additional terminals or applications, right-click an empty area of the desktop (for example, select <strong>Terminal emulator</strong>), switch windows from the <code translate="no" dir="ltr">tint2</code> panel bar, or launch tools from the terminal (<code translate="no" dir="ltr">asfp</code>, <code translate="no" dir="ltr">visualize_cvd</code>, or <code translate="no" dir="ltr">antigravity-ide</code>).</p> <h2 id="cleanup">Stop or delete resources</h2> <p>Stop your workstation after each session to pause VM and GPU compute billing, or delete all provisioned resources when you finish your evaluation:</p> <ul> <li>
+<p><strong>Stop the workstation between sessions (preserves <code translate="no" dir="ltr">/home</code>):</strong> In the Google Cloud console, open <strong>Cloud Workstations &gt; Workstations</strong>, locate <code translate="no" dir="ltr">sdv-workstation</code>, and click <strong>Stop</strong> under <strong>Quick actions</strong> (or set your project and region and run <code translate="no" dir="ltr">gcloud workstations stop</code> in Cloud Shell):</p> 
+<pre>export PROJECT_ID=YOUR_GCP_PROJECT_ID
+export REGION=us-central1
+
+gcloud config set project "${PROJECT_ID}"
+gcloud workstations stop sdv-workstation \
+  --cluster="sdv-cluster" \
+  --config="sdv-android17-config" \
+  --region="${REGION}"
+</pre> <p>With <code translate="no" dir="ltr">--pool-size=0</code>, stopping <code translate="no" dir="ltr">sdv-workstation</code> stops Compute Engine VM, NVIDIA T4 GPU, and per-vCPU workstation management charges. The workstation cluster control plane (<code translate="no" dir="ltr">sdv-cluster</code>), the workstation's 1,000 GB two-zone regional <code translate="no" dir="ltr">pd-ssd</code> home disk (billed at twice the zonal <code translate="no" dir="ltr">pd-ssd</code> rate), and <code translate="no" dir="ltr">sdv-android17-home-snapshot</code> continue to incur charges until you delete them.</p>
+</li> <li>
+<p><strong>Delete all evaluation resources (stops all charges):</strong> When you no longer need the workstation or its <code translate="no" dir="ltr">/home</code> files, run the following commands in Cloud Shell (because <code translate="no" dir="ltr">sdv-android17-config</code> uses the default <code translate="no" dir="ltr">DELETE</code> persistent disk reclaim policy, deleting <code translate="no" dir="ltr">sdv-workstation</code> automatically deletes its 1,000 GB regional <code translate="no" dir="ltr">pd-ssd</code> home disk):</p> 
+<pre>export PROJECT_ID=YOUR_GCP_PROJECT_ID
+export REGION=us-central1
+
+gcloud config set project "${PROJECT_ID}"
+gcloud workstations delete sdv-workstation \
+  --cluster="sdv-cluster" \
+  --config="sdv-android17-config" \
+  --region="${REGION}" \
+  --quiet
+
+gcloud workstations configs delete sdv-android17-config \
+  --cluster="sdv-cluster" \
+  --region="${REGION}" \
+  --quiet
+
+gcloud workstations clusters delete sdv-cluster \
+  --region="${REGION}" \
+  --quiet
+
+gcloud compute snapshots delete sdv-android17-home-snapshot \
+  --quiet
+
+gcloud iam service-accounts delete \
+  "sdv-ws-runner@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --quiet
+</pre> <p>For more information, see <a href="https://docs.cloud.google.com/workstations/docs/delete-resources">Delete resources</a>.</p>
+</li> </ul> <h2 id="get-started">Next steps</h2> <p>Continue exploring AAOS SDV based on your role:</p> <ul> <li>
+<strong>Service and platform developers:</strong> <ul> <li>
+<a href="../ide-setup">Set up an IDE for SDV development</a>: Configure <code translate="no" dir="ltr">.asfp-project</code> scopes and <code translate="no" dir="ltr">AGENTS.md</code> context files.</li> <li>
+<a href="../../workstreams/core/service-bundle-development">Quick start: Create and execute SDV service bundles</a>: Author a new VSIDL service bundle from scratch (note that this tutorial targets standalone <code translate="no" dir="ltr">sdv_core_cf</code>, which requires an initial Soong build on the workstation).</li> <li>
+<a href="../../display-safety/get-started">Get started with Display Safety</a>: Explore HAR, safety monitor, and DriverUI architecture and targets.</li> <li>
+<a href="../build">Download, build, and run</a>: Learn how <code translate="no" dir="ltr">lunch</code> targets, targeted <code translate="no" dir="ltr">m &lt;module_name&gt;</code> builds, and per-VM <code translate="no" dir="ltr">OUT_DIR</code> directories work.</li> <li>
+<a href="../tooling-repositories">Access GitHub repositories</a>: Browse open-source demo, SOME/IP, and telemetry repositories.</li> </ul>
+</li> <li>
+<strong>Organization administrators:</strong> Proceed to <a href="organization-setup">Organization setup</a> to share <code translate="no" dir="ltr">sdv-android17-home-snapshot</code> across your team or build custom base snapshots.</li> </ul><div class="_attribution">
   <p class="_attribution-p">
     &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
     <a href="https://source.android.com/docs/automotive/sdv/getting-started/development-environment/cloud" class="_attribution-link">https://source.android.com/docs/automotive/sdv/getting-started/development-environment/cloud</a>

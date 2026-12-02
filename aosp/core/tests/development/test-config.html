@@ -10,7 +10,7 @@
         &lt;option name="teardown-command" value="settings put secure accessibility_enabled 0" /&gt;
     &lt;/target_preparer&gt;
 </pre> <p>The options will configure the test harness to:</p> <ol> <li>before test module is invoked, execute shell command “settings put secure accessibility_enabled 1” on device</li> <li>after test module is finished, execute shell command “settings put secure accessibility_enabled 0”</li> </ol> <p>In this particular example, accessibility is enabled/disabled before/after the test module execution, respectively. With a simple example demonstrated, it’s necessary to cover more details on how the “option” tag is used. As shown above, the tag can have two attributes: name, value. The name attribute must refer to one of the options offered by the preparer.</p> <p>The exact purpose of value field is dependent on how preparer defined the option: it can be a string, a number, a boolean, or even a file path. Here's a summary of the three common target preparers:</p> <ul> <li>
-<p>class name: <a href="https://android.googlesource.com/platform/tools/tradefederation/+/android17-release/test_framework/com/android/tradefed/targetprep/PushFilePreparer.java">PushFilePreparer</a></p> <ul> <li>
+<p>class name: <a href="https://android.googlesource.com/platform/tools/tradefederation/+/android17-qpr2-release/test_framework/com/android/tradefed/targetprep/PushFilePreparer.java">PushFilePreparer</a></p> <ul> <li>
 <strong>short name</strong>: push-file</li> <li>
 <strong>function</strong>: pushes arbitrary files under test case folder into destination on device</li> <li>
 <strong>notes</strong>: <ul> <li>this preparer can push from folder to folder, or file to file; that is, you cannot push a file under a folder on device: you must specify the destination filename under that folder as well</li> </ul>
@@ -22,7 +22,7 @@
 &lt;your command&gt;</code>`) after all pushes have been attempted. Typical use case would be using chmod for permissions</li> </ul>
 </li> </ul>
 </li> <li>
-<p>class name: <a href="https://android.googlesource.com/platform/tools/tradefederation/+/android17-release/test_framework/com/android/tradefed/targetprep/InstallApkSetup.java">InstallApkSetup</a></p> <ul> <li>
+<p>class name: <a href="https://android.googlesource.com/platform/tools/tradefederation/+/android17-qpr2-release/test_framework/com/android/tradefed/targetprep/InstallApkSetup.java">InstallApkSetup</a></p> <ul> <li>
 <strong>short name:</strong>install-apk</li> <li>
 <strong>function:</strong> pushes arbitrary apk files under into destination on device</li> <li>
 <strong>options:</strong> <ul> <li>
@@ -30,7 +30,7 @@
 <strong>install-arg:</strong> Additional arguments to be passed to the pm install command, including leading dash, e.g. “-d". May be repeated</li> </ul>
 </li> </ul>
 </li> <li>
-<p>class name: <a href="https://android.googlesource.com/platform/tools/tradefederation/+/android17-release/src/com/android/tradefed/targetprep/RunCommandTargetPreparer.java">RunCommandTargetPreparer</a></p> <ul> <li>
+<p>class name: <a href="https://android.googlesource.com/platform/tools/tradefederation/+/android17-qpr2-release/src/com/android/tradefed/targetprep/RunCommandTargetPreparer.java">RunCommandTargetPreparer</a></p> <ul> <li>
 <strong>short name:</strong> run-command</li> <li>
 <strong>function:</strong> executes arbitrary shell commands before or after test module execution</li> <li>
 <strong>options:</strong> <ul> <li>
@@ -43,14 +43,14 @@
   &lt;option name="runner" value="android.support.test.runner.AndroidJUnitRunner"/&gt;
 &lt;/test&gt;
 </pre> <p>Here are three common test classes:</p> <ul> <li>
-<p>class name: <a href="https://android.googlesource.com/platform/tools/tradefederation/+/android17-release/test_framework/com/android/tradefed/testtype/GTest.java">GTest</a></p> <ul> <li>
+<p>class name: <a href="https://android.googlesource.com/platform/tools/tradefederation/+/android17-qpr2-release/test_framework/com/android/tradefed/testtype/GTest.java">GTest</a></p> <ul> <li>
 <strong>short name:</strong> gtest</li> <li>
 <strong>function:</strong> A Test that runs a native test package on given device.</li> <li>
 <strong>options:</strong> <ul> <li>
 <strong>native-test-device-path:</strong>The path on the device where native tests are located.</li> </ul>
 </li> </ul>
 </li> <li>
-<p>class name: <a href="https://android.googlesource.com/platform/tools/tradefederation/+/android17-release/test_framework/com/android/tradefed/testtype/InstrumentationTest.java">InstrumentationTest</a></p> <ul> <li>
+<p>class name: <a href="https://android.googlesource.com/platform/tools/tradefederation/+/android17-qpr2-release/test_framework/com/android/tradefed/testtype/InstrumentationTest.java">InstrumentationTest</a></p> <ul> <li>
 <strong>short name:</strong> instrumentation</li> <li>
 <strong>function:</strong> A Test that runs an instrumentation test package on given device</li> <li>
 <strong>options:</strong> <ul> <li>
@@ -59,7 +59,7 @@
 <strong>method:</strong>The test method name to run.</li> </ul>
 </li> </ul>
 </li> <li>
-<p>class name: <a href="https://android.googlesource.com/platform/tools/tradefederation/+/android17-release/test_framework/com/android/tradefed/testtype/AndroidJUnitTest.java">AndroidJUnitTest</a></p> <ul> <li>
+<p>class name: <a href="https://android.googlesource.com/platform/tools/tradefederation/+/android17-qpr2-release/test_framework/com/android/tradefed/testtype/AndroidJUnitTest.java">AndroidJUnitTest</a></p> <ul> <li>
 <strong>function:</strong> A Test that runs an instrumentation test package on given device using the android.support.test.runner.AndroidJUnitRunner This is the main way to execute an instrumentation test.</li> </ul>
 </li> </ul><div class="_attribution">
   <p class="_attribution-p">

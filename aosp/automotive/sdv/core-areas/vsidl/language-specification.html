@@ -1,4 +1,4 @@
-<h1>Language specification</h1>  <p>This page specifies the Vehicle Service Interface Definition Language (VSIDL) using ISO/IEC 14977 Extended Backus-Naur Form (EBNF) and protobuf. This page focuses on the context-free grammar of the language and the meaning of the language elements.</p> <h2 id="quick-reference">Quick reference</h2> <p>The following table summarizes the VSIDL language elements and their primary compiler validation codes:</p> <table> <thead> <tr> <th>Language element</th> <th>Role in a VSIDL catalog</th> <th>Key compiler error codes</th> </tr> </thead> <tbody> <tr> <td>
+<h1>Language specification</h1>  <p>This page specifies the Vehicle Service Interface Definition Language (VSIDL) using ISO/IEC 14977 Extended Backus-Naur Form (EBNF) and protobuf. This page focuses on the context-free grammar of the language and the meaning of the language elements.</p> <p>In Android 17 QPR2 and higher, VSIDL adds <a href="system-graph">system graph</a> language elements to <a href="#vsidl-entry"><code translate="no" dir="ltr">VsidlEntry</code></a> for declaratively defining <a href="#apex">APEX packaging rules</a>, <a href="#host-vm">host and VM deployment topologies</a>, <a href="#orchestration">lifecycle orchestration</a>, and <a href="#health">health and QoS monitoring</a>.</p> <h2 id="quick-reference">Quick reference</h2> <p>The following table summarizes the VSIDL language elements and their primary compiler validation codes:</p> <table> <thead> <tr> <th>Language element</th> <th>Role in a VSIDL catalog</th> <th>Key compiler error codes</th> </tr> </thead> <tbody> <tr> <td>
 <a href="#vsidl-entry">VSIDL entry</a> (<code translate="no" dir="ltr">VsidlEntry</code>)</td> <td> Root textproto container declaring the catalog <code translate="no" dir="ltr">package</code>, service bundles, and protocol mappings. </td> <td>
 <code translate="no" dir="ltr">E10B</code>, <code translate="no" dir="ltr">E211</code>
 </td> </tr> <tr> <td>
@@ -10,10 +10,15 @@
 <code translate="no" dir="ltr">E409</code>, <code translate="no" dir="ltr">E60A</code>, <code translate="no" dir="ltr">E60B</code>
 </td> </tr> <tr> <td> <a href="#build-configuration">Build configuration</a> (<code translate="no" dir="ltr">BuildConfiguration</code>) </td> <td> Optional <code translate="no" dir="ltr">snake_case</code> Soong <code translate="no" dir="ltr">target_name</code> override or <code translate="no" dir="ltr">skip_codegen</code> toggle on a service bundle. </td> <td>
 <code translate="no" dir="ltr">E205</code>–<code translate="no" dir="ltr">E208</code>, <code translate="no" dir="ltr">E301</code>
-</td> </tr> </tbody> </table> <p>The following table groups hexadecimal <code translate="no" dir="ltr">vsidlc</code> diagnostic codes by validation category:</p> <table> <thead> <tr> <th>Error series (hex)</th> <th>Validation category</th> <th>What vsidlc checks</th> </tr> </thead> <tbody> <tr> <td><code translate="no" dir="ltr">E1xx</code></td> <td>Catalog, build file, and server warnings</td> <td> Catalog <code translate="no" dir="ltr">Android.bp</code> filegroup coverage (<code translate="no" dir="ltr">E10B</code>) and per-bundle RPC server limits (<code translate="no" dir="ltr">E100</code>). </td> </tr> <tr> <td><code translate="no" dir="ltr">E2xx</code></td> <td>Naming and length conventions</td> <td> Package length (<code translate="no" dir="ltr">E211</code>), <code translate="no" dir="ltr">PascalCase</code> bundle names (<code translate="no" dir="ltr">E209</code>–<code translate="no" dir="ltr">E20C</code>), <code translate="no" dir="ltr">snake_case</code> target names (<code translate="no" dir="ltr">E205</code>–<code translate="no" dir="ltr">E208</code>), and lowercase dash-case topics and channels (<code translate="no" dir="ltr">E20D</code>–<code translate="no" dir="ltr">E20F</code>). </td> </tr> <tr> <td><code translate="no" dir="ltr">E3xx</code></td> <td>Uniqueness and collisions</td> <td> Global bundle name uniqueness (<code translate="no" dir="ltr">E309</code>), build target uniqueness (<code translate="no" dir="ltr">E301</code>), service unit name uniqueness (<code translate="no" dir="ltr">E302</code>–<code translate="no" dir="ltr">E308</code>), and topic uniqueness or redeclaration (<code translate="no" dir="ltr">E311</code>, <code translate="no" dir="ltr">E314</code>). </td> </tr> <tr> <td><code translate="no" dir="ltr">E4xx</code></td> <td>Mandatory fields and structural invariants</td> <td> Even publisher <code translate="no" dir="ltr">capacity</code> ≥ 2 (<code translate="no" dir="ltr">E406</code>, <code translate="no" dir="ltr">E407</code>), mandatory subscriber <code translate="no" dir="ltr">topic</code> (<code translate="no" dir="ltr">E408</code>), and mandatory unique RPC <code translate="no" dir="ltr">channel</code> (<code translate="no" dir="ltr">E409</code>, <code translate="no" dir="ltr">E40B</code>). </td> </tr> <tr> <td><code translate="no" dir="ltr">E5xx</code></td> <td>Cross-catalog pairing and middleware limits</td> <td> Matching publisher existence for every subscriber (<code translate="no" dir="ltr">E504</code>), matching RPC server existence for every client (<code translate="no" dir="ltr">E503</code>), and unsupported bidirectional RPC streaming (<code translate="no" dir="ltr">E514</code>). </td> </tr> <tr> <td><code translate="no" dir="ltr">E6xx</code></td> <td>Protobuf type and service existence</td> <td> Referenced protobuf <code translate="no" dir="ltr">message</code> existence on publishers and subscribers (<code translate="no" dir="ltr">E601</code>, <code translate="no" dir="ltr">E608</code>) and unique protobuf <code translate="no" dir="ltr">service</code> existence on RPC servers and clients (<code translate="no" dir="ltr">E603</code>, <code translate="no" dir="ltr">E60A</code>, <code translate="no" dir="ltr">E60B</code>). </td> </tr> </tbody> </table> <h2 id="language-hierarchy">Language hierarchy</h2> <p>According to the <a href="https://www.omg.org/spec/MOF">Meta Object Facility (MOF)</a>, VSIDL compiler (VSIDLC) uses the languages shown in Figure 1:</p> <p><img src="https://source.android.com/static/docs/automotive/sdv/images/vsidlc-language-hierarchy.png" alt="VSIDLC languages" class="android-image-dark-theme-background"> </p> <p><strong>Figure 1.</strong> VSIDLC languages.</p> <p>VSIDLC is mainly based on the <a href="https://protobuf.dev/programming-guides/editions/">protocol buffer (protobuf) language</a>. Protobuf specifies the data types exchanged using publish-subscribe and remote procedure calls (RPCs). Technically, VSIDL models are textproto files, and the VSIDL syntax is defined in a protobuf file (<code translate="no" dir="ltr">syntax.proto</code>).</p> <p>Both the protobuf files for specifying data types and the VSIDL models are used to generate Rust code. The generated code contains structs for the exchanged message data structures and Rust functions for creating service units, without calling those service units automatically. Custom Rust code then uses the generated code to instantiate service units and implement the application logic.</p> <h2 id="abstract-syntax">Abstract syntax</h2> <p>Figure 2 shows the core message types in VSIDL:</p> <p><img src="https://source.android.com/static/docs/automotive/sdv/images/vsidlc-abstract-syntax.png" alt="Core message types in VSIDL" class="android-image-dark-theme-background"> </p> <p><strong>Figure 2.</strong> Core message types in VSIDL.</p> <h2 id="vsidl-entry">VSIDL entry</h2> <p>This section explains the <code translate="no" dir="ltr">VsidlEntry</code> message type.</p> <h3 id="ebnf-grammar-vsidl-entry">EBNF grammar</h3> 
+</td> </tr> <tr> <td>
+<a href="#apex">APEX</a> (<code translate="no" dir="ltr">Apex</code>)</td> <td> System graph APEX packaging and <code translate="no" dir="ltr">ServiceBundleManifest</code> resource overrides. </td> <td> <code translate="no" dir="ltr">E10E</code>, <code translate="no" dir="ltr">E113</code>, <code translate="no" dir="ltr">E212</code>, <code translate="no" dir="ltr">E315</code>, <code translate="no" dir="ltr">E40F</code>, <code translate="no" dir="ltr">E411</code>, <code translate="no" dir="ltr">E412</code>, <code translate="no" dir="ltr">E420</code>, <code translate="no" dir="ltr">E421</code>, <code translate="no" dir="ltr">E515</code>, <code translate="no" dir="ltr">E613</code> </td> </tr> <tr> <td>
+<a href="#host-vm">Host and VM</a> (<code translate="no" dir="ltr">Host</code>, <code translate="no" dir="ltr">Vm</code>)</td> <td> System graph compute node, VM, and service bundle instance deployment topology. </td> <td> <code translate="no" dir="ltr">E213</code>, <code translate="no" dir="ltr">E316</code>–<code translate="no" dir="ltr">E318</code>, <code translate="no" dir="ltr">E413</code>, <code translate="no" dir="ltr">E614</code>, <code translate="no" dir="ltr">E615</code> </td> </tr> <tr> <td>
+<a href="#orchestration">Orchestration</a> (<code translate="no" dir="ltr">Orchestration</code>)</td> <td> VM-level group transitions, instance retries, and boolean power or vehicle state conditions. </td> <td> <code translate="no" dir="ltr">E10F</code>, <code translate="no" dir="ltr">E110</code>, <code translate="no" dir="ltr">E114</code>–<code translate="no" dir="ltr">E117</code>, <code translate="no" dir="ltr">E319</code>, <code translate="no" dir="ltr">E414</code>, <code translate="no" dir="ltr">E415</code>, <code translate="no" dir="ltr">E417</code>–<code translate="no" dir="ltr">E419</code>, <code translate="no" dir="ltr">E41D</code> </td> </tr> <tr> <td> <a href="#health">Health monitoring and QoS</a> (<code translate="no" dir="ltr">Health</code>, <code translate="no" dir="ltr">QualityOfService</code>) </td> <td> Periodic instance heartbeat parameters and topic-level QoS period and latency thresholds. </td> <td> <code translate="no" dir="ltr">E31A</code>, <code translate="no" dir="ltr">E41A</code>–<code translate="no" dir="ltr">E41C</code>, <code translate="no" dir="ltr">E41E</code>, <code translate="no" dir="ltr">E41F</code> </td> </tr> </tbody> </table> <p>The following table groups hexadecimal <code translate="no" dir="ltr">vsidlc</code> diagnostic codes by validation category:</p> <table> <thead> <tr> <th>Error series (hex)</th> <th>Validation category</th> <th>What vsidlc checks</th> </tr> </thead> <tbody> <tr> <td><code translate="no" dir="ltr">E1xx</code></td> <td>Catalog, build file, and server warnings</td> <td> Catalog <code translate="no" dir="ltr">Android.bp</code> filegroup coverage (<code translate="no" dir="ltr">E10B</code>) and per-bundle RPC server limits (<code translate="no" dir="ltr">E100</code>). </td> </tr> <tr> <td><code translate="no" dir="ltr">E2xx</code></td> <td>Naming and length conventions</td> <td> Package length (<code translate="no" dir="ltr">E211</code>), <code translate="no" dir="ltr">PascalCase</code> bundle names (<code translate="no" dir="ltr">E209</code>–<code translate="no" dir="ltr">E20C</code>), <code translate="no" dir="ltr">snake_case</code> target names (<code translate="no" dir="ltr">E205</code>–<code translate="no" dir="ltr">E208</code>), and lowercase dash-case topics and channels (<code translate="no" dir="ltr">E20D</code>–<code translate="no" dir="ltr">E20F</code>). </td> </tr> <tr> <td><code translate="no" dir="ltr">E3xx</code></td> <td>Uniqueness and collisions</td> <td> Global bundle name uniqueness (<code translate="no" dir="ltr">E309</code>), build target uniqueness (<code translate="no" dir="ltr">E301</code>), service unit name uniqueness (<code translate="no" dir="ltr">E302</code>–<code translate="no" dir="ltr">E308</code>), and topic uniqueness or redeclaration (<code translate="no" dir="ltr">E311</code>, <code translate="no" dir="ltr">E314</code>). </td> </tr> <tr> <td><code translate="no" dir="ltr">E4xx</code></td> <td>Mandatory fields and structural invariants</td> <td> Even publisher <code translate="no" dir="ltr">capacity</code> ≥ 2 (<code translate="no" dir="ltr">E406</code>, <code translate="no" dir="ltr">E407</code>), mandatory subscriber <code translate="no" dir="ltr">topic</code> (<code translate="no" dir="ltr">E408</code>), and mandatory unique RPC <code translate="no" dir="ltr">channel</code> (<code translate="no" dir="ltr">E409</code>, <code translate="no" dir="ltr">E40B</code>). </td> </tr> <tr> <td><code translate="no" dir="ltr">E5xx</code></td> <td>Cross-catalog pairing and middleware limits</td> <td> Matching publisher existence for every subscriber (<code translate="no" dir="ltr">E504</code>), matching RPC server existence for every client (<code translate="no" dir="ltr">E503</code>), and unsupported bidirectional RPC streaming (<code translate="no" dir="ltr">E514</code>). </td> </tr> <tr> <td><code translate="no" dir="ltr">E6xx</code></td> <td>Protobuf type and service existence</td> <td> Referenced protobuf <code translate="no" dir="ltr">message</code> existence on publishers and subscribers (<code translate="no" dir="ltr">E601</code>, <code translate="no" dir="ltr">E608</code>) and unique protobuf <code translate="no" dir="ltr">service</code> existence on RPC servers and clients (<code translate="no" dir="ltr">E603</code>, <code translate="no" dir="ltr">E60A</code>, <code translate="no" dir="ltr">E60B</code>). </td> </tr> </tbody> </table> <h2 id="language-hierarchy">Language hierarchy</h2> <p>According to the <a href="https://www.omg.org/spec/MOF">Meta Object Facility (MOF)</a>, VSIDL compiler (VSIDLC) uses the languages shown in Figure 1:</p> <p><img src="https://source.android.com/static/docs/automotive/sdv/images/vsidlc-language-hierarchy.png" alt="VSIDLC languages" class="android-image-dark-theme-background"> </p> <p><strong>Figure 1.</strong> VSIDLC languages.</p> <p>VSIDLC is mainly based on the <a href="https://protobuf.dev/programming-guides/editions/">protocol buffer (protobuf) language</a>. Protobuf specifies the data types exchanged using publish-subscribe and remote procedure calls (RPCs). Technically, VSIDL models are textproto files, and the VSIDL syntax is defined in a protobuf file (<code translate="no" dir="ltr">syntax.proto</code>).</p> <p>Both the protobuf files for specifying data types and the VSIDL models are used to generate Rust code. The generated code contains structs for the exchanged message data structures and Rust functions for creating service units, without calling those service units automatically. Custom Rust code then uses the generated code to instantiate service units and implement the application logic.</p> <h2 id="abstract-syntax">Abstract syntax</h2> <p>Figure 2 shows the core message types in VSIDL:</p> <p><img src="https://source.android.com/static/docs/automotive/sdv/images/vsidlc-abstract-syntax.png" alt="Core message types in VSIDL" class="android-image-dark-theme-background"> </p> <p><strong>Figure 2.</strong> Core message types in VSIDL.</p> <h2 id="vsidl-entry">VSIDL entry</h2> <p>This section explains the <code translate="no" dir="ltr">VsidlEntry</code> message type.</p> <h3 id="ebnf-grammar-vsidl-entry">EBNF grammar</h3> 
 <pre>start VsidlEntry =
   "package" , ":" , String , ";" ,
   { "service_bundle" , ServiceBundle } ,
+  { "apex" , Apex } ,
+  { "host" , Host } ,
   { "extension" , ":" , Any } ,
   { "some_ip_mapping" , ":" , SomeIpMapping } ,
   { "vhal_mapping" , ":" , VhalMapping }
@@ -23,6 +28,8 @@
 message VsidlEntry {
   // Required. Package name for entities mentioned in the file.
   string package = 1;
+  // Deprecated, use "service_bundle" instead.
+  repeated ServiceBundle sdv_service_bundle = 2 [deprecated = true];
   // Enables custom extensions beyond the standard VSIDL model.
   repeated google.protobuf.Any extension = 3;
 
@@ -32,6 +39,11 @@ message VsidlEntry {
   repeated VhalMapping vhal_mapping = 5;
   // List of SDV service bundles defined in the file.
   repeated ServiceBundle service_bundle = 6;
+
+  // List of APEXes defined in the file.
+  repeated Apex apex = 7;
+  // List of hosts defined in the file.
+  repeated Host host = 8;
 }
 </pre> <h3 id="usage-example-vsidl-entry">Usage example</h3> 
 <pre>package: "com.android.sdv.sample.vsidl"
@@ -46,7 +58,7 @@ service_bundle {
     capacity: 10
   }
 }
-</pre> <h3 id="explanation-vsidl-entry">Explanation</h3> <p>The <code translate="no" dir="ltr">VsidlEntry</code> message serves as the root container for a VSIDL file with the extension <code translate="no" dir="ltr">.vsidl</code>. This message encapsulates all definitions and configurations in a single VSIDL file. The <code translate="no" dir="ltr">VsidlEntry</code> message is the top-level element that binds everything else.</p> <p>The <code translate="no" dir="ltr">VsidlEntry</code> message serves the following purposes:</p> <ul> <li>Defines the overall structure of a VSIDL file.</li> <li>Specifies the package namespace for all entities within the file.</li> <li>Contains a collection of service bundle definitions. </li> <li>Allows custom extensions to the VSIDL model.</li> <li>Includes mapping rules for SOME/IP and VHAL.</li> </ul> <h3 id="constraints-vsidl-entry">Constraints</h3> <ul> <li>
+</pre> <h3 id="explanation-vsidl-entry">Explanation</h3> <p>The <code translate="no" dir="ltr">VsidlEntry</code> message serves as the root container for a VSIDL file with the extension <code translate="no" dir="ltr">.vsidl</code>. This message encapsulates all definitions and configurations in a single VSIDL file. The <code translate="no" dir="ltr">VsidlEntry</code> message is the top-level element that binds everything else.</p> <p>The <code translate="no" dir="ltr">VsidlEntry</code> message serves the following purposes:</p> <ul> <li>Defines the overall structure of a VSIDL file.</li> <li>Specifies the package namespace for all entities within the file.</li> <li>Contains a collection of service bundle definitions.</li> <li>Defines APEX packaging rules and host and VM deployment topologies.</li> <li>Allows custom extensions to the VSIDL model.</li> <li>Includes mapping rules for SOME/IP and VHAL.</li> </ul> <h3 id="constraints-vsidl-entry">Constraints</h3> <ul> <li>
 <strong>Package name (E211):</strong> The package name must not exceed 127 characters.</li> <li>
 <strong>Dangling files (E10B):</strong> All files in a catalog must be referenced in an <code translate="no" dir="ltr">Android.bp</code> filegroup.</li> </ul> <h2 id="service-bundle">Service bundle</h2> <p>This section explains the service bundle message type.</p> <h3 id="ebnf-grammar-service-bundle">EBNF grammar</h3> 
 <pre>ServiceBundle = "{" , { ServiceBundleElement } , "}" ;
@@ -268,7 +280,457 @@ message BuildConfiguration {
 <code translate="no" dir="ltr">skip_codegen</code> (optional <code translate="no" dir="ltr">bool</code>): Indicates whether code generation should be skipped for this service bundle. If set to <code translate="no" dir="ltr">true</code>, no code is generated for this particular service bundle. This can be useful for service bundles that are implemented manually. By default, this is set to <code translate="no" dir="ltr">false</code>.</li> </ul> <h3 id="constraints-build-config">Constraints</h3> <ul> <li>
 <strong>Target name format (E205, E206, E207, E208):</strong> If a custom build target name (<code translate="no" dir="ltr">build_cfg.target_name</code>) is provided, it must strictly follow snake case formatting: <ul> <li>It must contain only lowercase letters (<code translate="no" dir="ltr">a</code> through <code translate="no" dir="ltr">z</code>), numbers (<code translate="no" dir="ltr">0</code> through <code translate="no" dir="ltr">9</code>), and underscores (<code translate="no" dir="ltr">_</code>).</li> <li>It must not contain consecutive underscores (<code translate="no" dir="ltr">__</code>).</li> <li>It must not start with an underscore.</li> <li>It must not end with an underscore.</li> </ul>
 </li> <li>
-<strong>Target name uniqueness (E301):</strong> A user-defined <code translate="no" dir="ltr">build_cfg.target_name</code> must be unique across the build system and must not conflict with any automatically generated target names derived from other service bundle definitions.</li> </ul><div class="_attribution">
+<strong>Target name uniqueness (E301):</strong> A user-defined <code translate="no" dir="ltr">build_cfg.target_name</code> must be unique across the build system and must not conflict with any automatically generated target names derived from other service bundle definitions.</li> </ul> <h2 id="apex">APEX</h2> <p>This section explains the <code translate="no" dir="ltr">Apex</code> message type, which defines the physical attributes and configurations of an APEX artifact.</p> <h3 id="ebnf-grammar-apex">EBNF grammar</h3> 
+<pre>Apex = "{" , { ApexElement } , "}" ;
+
+ApexElement =
+  "name" , ":" , String |
+  "prebuilt_etc" , ":" , String |
+  "service_bundle_manifest" , ServiceBundleManifest
+;
+
+ServiceBundleManifest = "{" , { ServiceBundleManifestElement } , "}" ;
+
+ServiceBundleManifestElement =
+  "name" , ":" , String |
+  "service_bundle" , ":" , String |
+  "version_number" , ":" , Integer |
+  "version_name" , ":" , String |
+  "log_tag" , ":" , String |
+  "native_library" , ":" , String |
+  "native_library_path" , ":" , String |
+  "orchestration" , Resource |
+  "authz" , Resource |
+  "concal" , Resource |
+  "preferences" , Resource |
+  "health" , Resource |
+  "diagnostics" , Resource |
+  "someip" , Resource |
+  "vsidl_schema" , Resource |
+  "scheduling" , Resource |
+  "metadata" , Metadata
+;
+
+Resource = "{" , { ResourceElement } , "}" ;
+
+ResourceElement =
+  "src" , ":" , String |
+  "dst" , ":" , String
+;
+
+Metadata = "{" , { MetadataElement } , "}" ;
+
+MetadataElement =
+  "key" , ":" , String |
+  "value" , ":" , String
+;
+</pre> <h3 id="proto-definition-apex">Proto definition</h3> 
+<pre>// Defines a resource (local source and remote destination paths)
+message Resource {
+  optional string src = 1;
+  optional string dst = 2;
+}
+
+// Defines a metadata entry (key-value pair)
+message Metadata {
+  string key = 1;
+  string value = 2;
+}
+
+// Defines an APEX build rule
+message Apex {
+  // Defines a service bundle manifest within an APEX
+  message ServiceBundleManifest {
+    string name = 1;
+    string service_bundle = 2;
+    optional int32 version_number = 3;
+    optional string version_name = 4;
+    optional string log_tag = 5;
+    optional string native_library_path = 6;
+
+    optional Resource orchestration = 7;
+    optional Resource authz = 8;
+    optional Resource concal = 9;
+    optional Resource preferences = 10;
+    optional Resource health = 11;
+    optional Resource diagnostics = 12;
+    optional Resource someip = 13;
+    optional Resource vsidl_schema = 14;
+    optional Resource scheduling = 15;
+
+    repeated Metadata metadata = 16;
+
+    optional string native_library = 17;
+  }
+
+  string name = 1;
+  repeated ServiceBundleManifest service_bundle_manifest = 2;
+  repeated string prebuilt_etc = 3;
+}
+</pre> <h3 id="usage-example-apex">Usage example</h3> 
+<pre>apex {
+  name: "tire_apex"
+  prebuilt_etc: "custom_calibration_table"
+
+  service_bundle_manifest {
+    name: "TireAnalytics"
+    service_bundle: "TireAnalytics"
+    version_number: 2
+    version_name: "2.7.0-beta"
+    log_tag: "ta-bundle"
+    native_library: "libtpms_service"
+    authz {
+      src: "overrides/custom_permissions.textproto"
+      dst: "etc/TireAnalytics/permissions.textproto"
+    }
+    metadata {
+      key: "domain"
+      value: "chassis"
+    }
+  }
+}
+</pre> <h3 id="explanation-apex">Explanation</h3> <p><code translate="no" dir="ltr">Apex</code> defines how one or more service bundles are packaged into an Android Pony EXpress (APEX) artifact and generates <code translate="no" dir="ltr">Android.bp</code>, <code translate="no" dir="ltr">apex_manifest.json</code>, and <code translate="no" dir="ltr">sdv_service_bundles_manifest.textproto</code>.</p> <ul> <li>
+<code translate="no" dir="ltr">name</code> (optional <code translate="no" dir="ltr">string</code>): Specifies the APEX name. If omitted, <code translate="no" dir="ltr">vsidlc</code> uses the <code translate="no" dir="ltr">.vsidl</code> file's <code translate="no" dir="ltr">package</code> name as the fully qualified APEX name and writes generated files to <code translate="no" dir="ltr">generated/apex/&lt;package&gt;/</code>. If specified, <code translate="no" dir="ltr">vsidlc</code> scopes <code translate="no" dir="ltr">name</code> under <code translate="no" dir="ltr">package</code> so the fully qualified APEX name is <code translate="no" dir="ltr">&lt;package&gt;.&lt;name&gt;</code> and writes generated files to <code translate="no" dir="ltr">generated/apex/&lt;package&gt;.&lt;name&gt;/</code>.</li> <li>
+<code translate="no" dir="ltr">prebuilt_etc</code> (repeated <code translate="no" dir="ltr">string</code>): Lists additional <code translate="no" dir="ltr">prebuilt_etc</code> Soong module names to include in the APEX's <code translate="no" dir="ltr">prebuilts</code> list.</li> <li>
+<code translate="no" dir="ltr">service_bundle_manifest</code> (repeated <code translate="no" dir="ltr">ServiceBundleManifest</code>): Declares a service bundle packaged in the APEX: <ul> <li>
+<code translate="no" dir="ltr">service_bundle</code> (<code translate="no" dir="ltr">string</code>): Required reference to a <code translate="no" dir="ltr">ServiceBundle</code> in the catalog.</li> <li>
+<code translate="no" dir="ltr">name</code> (optional <code translate="no" dir="ltr">string</code>): Manifest entry name. Defaults to the unqualified name of the referenced <code translate="no" dir="ltr">service_bundle</code> if omitted.</li> <li>
+<code translate="no" dir="ltr">version_number</code> (optional <code translate="no" dir="ltr">int32</code>): Version code of the service bundle. Defaults to <code translate="no" dir="ltr">0</code>.</li> <li>
+<code translate="no" dir="ltr">version_name</code> (optional <code translate="no" dir="ltr">string</code>): Human-readable version string. Defaults to <code translate="no" dir="ltr">"0.1 Alpha"</code>.</li> <li>
+<code translate="no" dir="ltr">log_tag</code> (optional <code translate="no" dir="ltr">string</code>): Logcat tag for the service bundle.</li> <li>
+<code translate="no" dir="ltr">native_library</code> (optional <code translate="no" dir="ltr">string</code>): Soong target name of the shared library for the service bundle. Defaults to <code translate="no" dir="ltr">libsdv_lm_&lt;snake_case_service_bundle_fqn&gt;</code>.</li> <li>
+<code translate="no" dir="ltr">native_library_path</code> (optional <code translate="no" dir="ltr">string</code>): Relative path to the shared library inside the APEX. Defaults to <code translate="no" dir="ltr">lib64/&lt;native_library&gt;.so</code>.</li> <li>
+<code translate="no" dir="ltr">orchestration</code>, <code translate="no" dir="ltr">authz</code>, <code translate="no" dir="ltr">health</code>, <code translate="no" dir="ltr">diagnostics</code>, <code translate="no" dir="ltr">someip</code>, <code translate="no" dir="ltr">vsidl_schema</code> (optional <code translate="no" dir="ltr">Resource</code>): Configuration resources generated automatically by <code translate="no" dir="ltr">vsidlc</code> unless overridden with <code translate="no" dir="ltr">src</code> (relative to the catalog directory) or relocated with <code translate="no" dir="ltr">dst</code> (relative to the APEX root).</li> <li>
+<code translate="no" dir="ltr">concal</code>, <code translate="no" dir="ltr">preferences</code>, <code translate="no" dir="ltr">scheduling</code> (optional <code translate="no" dir="ltr">Resource</code>): Manual-only configuration resources included in the APEX when <code translate="no" dir="ltr">src</code> is specified.</li> <li>
+<code translate="no" dir="ltr">metadata</code> (repeated <code translate="no" dir="ltr">Metadata</code>): Custom <code translate="no" dir="ltr">key</code> and <code translate="no" dir="ltr">value</code> pairs added to the service bundle manifest entry.</li> </ul>
+</li> </ul> <h3 id="constraints-apex">Constraints</h3> <ul> <li>
+<strong>Service bundle packaged in APEX (E10E):</strong> When at least one <code translate="no" dir="ltr">apex</code> block is defined in the catalog, every service bundle (unless <code translate="no" dir="ltr">skip_codegen</code> is <code translate="no" dir="ltr">true</code>) should be referenced by at least one <code translate="no" dir="ltr">service_bundle_manifest</code>.</li> <li>
+<strong>Override configuration syntax (E113):</strong> Custom configuration files referenced by <code translate="no" dir="ltr">src</code> in <code translate="no" dir="ltr">orchestration</code>, <code translate="no" dir="ltr">authz</code>, or <code translate="no" dir="ltr">health</code> resource blocks should parse as valid textprotos for their respective schemas (<code translate="no" dir="ltr">ServiceBundleConfig</code>, <code translate="no" dir="ltr">AuthzPolicy</code>, and <code translate="no" dir="ltr">ServiceBundleHealthConfiguration</code>).</li> <li>
+<strong>APEX name format (E212):</strong> The APEX name (explicit or derived from <code translate="no" dir="ltr">package</code>) must be non-empty, contain only lowercase letters (<code translate="no" dir="ltr">a</code> through <code translate="no" dir="ltr">z</code>), numbers (<code translate="no" dir="ltr">0</code> through <code translate="no" dir="ltr">9</code>), dots (<code translate="no" dir="ltr">.</code>), and underscores (<code translate="no" dir="ltr">_</code>), start with a lowercase letter (<code translate="no" dir="ltr">a</code> through <code translate="no" dir="ltr">z</code>), end with a lowercase letter or number (<code translate="no" dir="ltr">a</code> through <code translate="no" dir="ltr">z</code>, <code translate="no" dir="ltr">0</code> through <code translate="no" dir="ltr">9</code>), and not contain consecutive dots (<code translate="no" dir="ltr">..</code>).</li> <li>
+<strong>APEX uniqueness (E315):</strong> Fully qualified APEX names must be globally unique across the catalog.</li> <li>
+<strong>One manifest per bundle (E40F):</strong> A service bundle can be referenced by at most one <code translate="no" dir="ltr">service_bundle_manifest</code> within the same <code translate="no" dir="ltr">apex</code> block.</li> <li>
+<strong>Destination path uniqueness (E411):</strong> Resource <code translate="no" dir="ltr">dst</code> paths must not conflict with each other within an <code translate="no" dir="ltr">apex</code> block.</li> <li>
+<strong>Destination path prefix (E412):</strong> Resource <code translate="no" dir="ltr">dst</code> paths must start with <code translate="no" dir="ltr">etc/</code>.</li> <li>
+<strong>Mutually exclusive library fields (E420):</strong> A <code translate="no" dir="ltr">service_bundle_manifest</code> can't define both <code translate="no" dir="ltr">native_library</code> and <code translate="no" dir="ltr">native_library_path</code>.</li> <li>
+<strong>Prebuilt module naming (E421):</strong> Each <code translate="no" dir="ltr">prebuilt_etc</code> module name must be non-empty and contain only ASCII alphanumeric characters and <code translate="no" dir="ltr">_</code>, <code translate="no" dir="ltr">-</code>, <code translate="no" dir="ltr">.</code>, <code translate="no" dir="ltr">/</code>, <code translate="no" dir="ltr">@</code>, <code translate="no" dir="ltr">+</code>, and <code translate="no" dir="ltr">&amp;</code>.</li> <li>
+<strong>Source path existence (E515):</strong> Resource <code translate="no" dir="ltr">src</code> paths (resolved relative to the catalog directory) must exist on the file system.</li> <li>
+<strong>Valid service bundle reference (E613):</strong> The <code translate="no" dir="ltr">service_bundle</code> field in a <code translate="no" dir="ltr">service_bundle_manifest</code> must reference an existing <code translate="no" dir="ltr">ServiceBundle</code> definition.</li> </ul> <h2 id="host-vm">Host and VM</h2> <p>This section explains the <code translate="no" dir="ltr">Host</code>, <code translate="no" dir="ltr">Vm</code>, and <code translate="no" dir="ltr">ServiceBundleInstance</code> message types, which define the system topology and runtime architecture.</p> <h3 id="ebnf-grammar-host">EBNF grammar</h3> 
+<pre>Host = "{" , { HostElement } , "}" ;
+
+HostElement =
+  "name" , ":" , String |
+  "vm" , Vm
+;
+
+Vm = "{" , { VmElement } , "}" ;
+
+VmElement =
+  "name" , ":" , String |
+  "orchestration" , Orchestration |
+  ( "service_bundle_instance" | "instance" ) , ServiceBundleInstance
+;
+
+ServiceBundleInstance = "{" , { ServiceBundleInstanceElement } , "}" ;
+
+ServiceBundleInstanceElement =
+  "name" , ":" , String |
+  "service_bundle_manifest" , ":" , String |
+  "group" , ":" , String |
+  "orchestration" , InstanceOrchestration |
+  "health" , Health |
+  "qos" , QualityOfService
+;
+</pre> <h3 id="proto-definition-host">Proto definition</h3> 
+<pre>// Defines a host machine
+message Host {
+  // Defines a virtual machine
+  message Vm {
+    // Defines an instance of a service bundle
+    message ServiceBundleInstance {
+      string service_bundle_manifest = 1;
+      repeated string name = 2;
+      repeated string group = 3;
+      optional InstanceOrchestration orchestration = 4;
+      optional Health health = 5;
+      repeated QualityOfService qos = 6;
+    }
+
+    string name = 1;
+    optional Orchestration orchestration = 2;
+    repeated ServiceBundleInstance service_bundle_instance = 3;
+  }
+
+  string name = 1;
+  repeated Vm vm = 2;
+}
+</pre> <h3 id="usage-example-host">Usage example</h3> 
+<pre>host {
+  name: "TireMonitoringSystem"
+
+  vm {
+    name: "ZoneController"
+
+    instance {
+      name: "instance-front"
+      name: "instance-rear"
+      service_bundle_manifest: "TireAnalytics"
+      group: "auto_start"
+    }
+  }
+}
+</pre> <h3 id="explanation-host">Explanation</h3> <p><code translate="no" dir="ltr">Host</code>, <code translate="no" dir="ltr">Vm</code>, and <code translate="no" dir="ltr">ServiceBundleInstance</code> define how packaged service bundles are instantiated across hosts and virtual machines at runtime:</p> <ul> <li>
+<code translate="no" dir="ltr">Host.name</code> (<code translate="no" dir="ltr">string</code>): Globally unique identifier of the host machine.</li> <li>
+<code translate="no" dir="ltr">Host.vm</code> (repeated <code translate="no" dir="ltr">Vm</code>): Virtual machines running on the host.</li> <li>
+<code translate="no" dir="ltr">Vm.name</code> (<code translate="no" dir="ltr">string</code>): Identifier of the virtual machine, unique within its enclosing <code translate="no" dir="ltr">Host</code>.</li> <li>
+<code translate="no" dir="ltr">Vm.orchestration</code> (optional <code translate="no" dir="ltr">Orchestration</code>): VM-level orchestration groups and state transitions.</li> <li>
+<code translate="no" dir="ltr">Vm.service_bundle_instance</code> or <code translate="no" dir="ltr">instance</code> (repeated <code translate="no" dir="ltr">ServiceBundleInstance</code>): Declares one or more running instances of a service bundle manifest on the VM: <ul> <li>
+<code translate="no" dir="ltr">name</code> (repeated <code translate="no" dir="ltr">string</code>): One or more lowercase dash case instance names. When multiple <code translate="no" dir="ltr">name</code> entries are specified in a single block, all listed instances share the block's manifest, groups, orchestration, health, and QoS settings.</li> <li>
+<code translate="no" dir="ltr">service_bundle_manifest</code> (<code translate="no" dir="ltr">string</code>): Reference to a <code translate="no" dir="ltr">ServiceBundleManifest</code> defined in an <code translate="no" dir="ltr">apex</code> block.</li> <li>
+<code translate="no" dir="ltr">group</code> (repeated <code translate="no" dir="ltr">string</code>): Names of VM-level orchestration groups (in the same VM) to which the instance belongs.</li> <li>
+<code translate="no" dir="ltr">orchestration</code> (optional <code translate="no" dir="ltr">InstanceOrchestration</code>): Instance-level orchestration rules and retries.</li> <li>
+<code translate="no" dir="ltr">health</code> (optional <code translate="no" dir="ltr">Health</code>): Periodic heartbeat monitoring parameters.</li> <li>
+<code translate="no" dir="ltr">qos</code> (repeated <code translate="no" dir="ltr">QualityOfService</code>): Topic-level Quality of Service monitoring thresholds.</li> </ul>
+</li> </ul> <h3 id="constraints-host">Constraints</h3> <ul> <li>
+<strong>Instance name format (E213):</strong> Service bundle instance names must follow lowercase dash case formatting: they must start with a lowercase letter (<code translate="no" dir="ltr">a</code> through <code translate="no" dir="ltr">z</code>), contain only lowercase letters (<code translate="no" dir="ltr">a</code> through <code translate="no" dir="ltr">z</code>), numbers (<code translate="no" dir="ltr">0</code> through <code translate="no" dir="ltr">9</code>), and hyphens (<code translate="no" dir="ltr">-</code>), and must not contain consecutive (<code translate="no" dir="ltr">--</code>) or trailing hyphens.</li> <li>
+<strong>Host uniqueness (E316):</strong> Host names must be globally unique across the catalog.</li> <li>
+<strong>VM uniqueness (E317):</strong> VM names must be unique within each <code translate="no" dir="ltr">host</code>.</li> <li>
+<strong>Instance uniqueness (E318):</strong> Service bundle instance names must be unique per combination of VM, APEX, and service bundle.</li> <li>
+<strong>Group in same VM (E413):</strong> Every orchestration group referenced by a service bundle instance must be defined in the same VM.</li> <li>
+<strong>Group existence (E614):</strong> Every orchestration group referenced in an instance's <code translate="no" dir="ltr">group</code> field must exist.</li> <li>
+<strong>Valid manifest reference (E615):</strong> The <code translate="no" dir="ltr">service_bundle_manifest</code> field in a service bundle instance must reference an existing <code translate="no" dir="ltr">ServiceBundleManifest</code>.</li> </ul> <h2 id="orchestration">Orchestration</h2> <p>This section explains the <code translate="no" dir="ltr">Orchestration</code> and <code translate="no" dir="ltr">InstanceOrchestration</code> message types, which configure VM-level and instance-level lifecycle behaviors based on vehicle power states and vehicle states.</p> <h3 id="ebnf-grammar-orchestration">EBNF grammar</h3> 
+<pre>Orchestration = "{" , { OrchestrationElement } , "}" ;
+
+OrchestrationElement =
+  "group" , OrchestrationGroup |
+  "state" , OrchestrationState
+;
+
+OrchestrationGroup = "{" , { OrchestrationGroupElement } , "}" ;
+
+OrchestrationGroupElement =
+  "name" , ":" , String |
+  "subgroup" , ":" , String |
+  "subgroup_of" , ":" , String
+;
+
+OrchestrationState = "{" , { OrchestrationStateElement } , "}" ;
+
+OrchestrationStateElement =
+  "condition" , ":" , Condition |
+  "groups_states" , GroupsStates
+;
+
+GroupsStates = "{" , { GroupsStatesElement } , "}" ;
+
+GroupsStatesElement =
+  "create" , ":" , String |
+  "start" , ":" , String |
+  "destroy" , ":" , String
+;
+
+InstanceOrchestration = "{" , { InstanceOrchestrationElement } , "}" ;
+
+InstanceOrchestrationElement =
+  "retries" , ":" , Integer |
+  "state" , InstanceOrchestrationState
+;
+
+InstanceOrchestrationState = "{" , { InstanceOrchestrationStateElement } , "}" ;
+
+InstanceOrchestrationStateElement =
+  "condition" , ":" , Condition |
+  "instances_states" , InstancesStates
+;
+
+InstancesStates = "{" , { InstancesStatesElement } , "}" ;
+
+InstancesStatesElement =
+  "create" , ":" , String |
+  "start" , ":" , String |
+  "destroy" , ":" , String
+;
+
+Condition = OrExpr ;
+OrExpr = AndExpr , { "||" , AndExpr } ;
+AndExpr = PrimaryExpr , { "&amp;&amp;" , PrimaryExpr } ;
+PrimaryExpr = [ "!" ] , ( "(" , Condition , ")" | Identifier ) ;
+</pre> <h3 id="proto-definition-orchestration">Proto definition</h3> 
+<pre>// Inside Host.Vm:
+message InstancesStates {
+  repeated string destroy = 1;
+  repeated string start = 2;
+  repeated string create = 3;
+}
+
+message GroupsStates {
+  repeated string destroy = 1;
+  repeated string start = 2;
+  repeated string create = 3;
+}
+
+// Defines VM-level orchestration configuration
+message Orchestration {
+  message OrchestrationGroup {
+    string name = 1;
+    repeated string subgroup = 2 [deprecated = true];
+    repeated string subgroup_of = 3;
+  }
+
+  message OrchestrationState {
+    optional string condition = 1;
+    GroupsStates groups_states = 2;
+  }
+
+  repeated OrchestrationGroup group = 1;
+  repeated OrchestrationState state = 2;
+}
+
+// Inside Host.Vm.ServiceBundleInstance:
+// Defines instance-level orchestration configuration
+message InstanceOrchestration {
+  message OrchestrationState {
+    optional string condition = 1;
+    InstancesStates instances_states = 2;
+  }
+
+  repeated OrchestrationState state = 1;
+  optional int32 retries = 2;
+}
+</pre> <h3 id="usage-example-orchestration">Usage example</h3> 
+<pre>vm {
+  name: "ZoneController"
+
+  orchestration {
+    group {
+      name: "auto_start"
+    }
+    group {
+      name: "driving_services"
+      subgroup_of: "auto_start"
+    }
+    state {
+      condition: "ON || POWER_OFF_EXIT || SUSPEND_TO_RAM_EXIT"
+      groups_states {
+        start: "auto_start"
+      }
+    }
+  }
+
+  instance {
+    name: "instance-main"
+    service_bundle_manifest: "TireAnalytics"
+    group: "driving_services"
+
+    orchestration {
+      retries: 2
+      state {
+        condition: "LOW_POWER &amp;&amp; !PARK"
+        instances_states {
+          destroy: "instance-main"
+        }
+      }
+    }
+  }
+}
+</pre> <h3 id="explanation-orchestration">Explanation</h3> <p><code translate="no" dir="ltr">Orchestration</code> (at the VM level) and <code translate="no" dir="ltr">InstanceOrchestration</code> (at the instance level) generate the VM orchestrator configuration (<code translate="no" dir="ltr">vm_&lt;snake_case_vm_name&gt;_orch_config.textproto</code>) and per-bundle orchestrator configuration (<code translate="no" dir="ltr">orchestrator.textproto</code>):</p> <ul> <li>
+<code translate="no" dir="ltr">Orchestration.group</code> (repeated <code translate="no" dir="ltr">OrchestrationGroup</code>): Defines named orchestration groups within a VM. A group can declare <code translate="no" dir="ltr">subgroup_of</code> (or the deprecated <code translate="no" dir="ltr">subgroup</code> field on the parent group) to inherit lifecycle transitions from one or more parent groups in the same VM.</li> <li>
+<code translate="no" dir="ltr">Orchestration.state</code> (repeated <code translate="no" dir="ltr">OrchestrationState</code>): Maps a boolean <code translate="no" dir="ltr">condition</code> expression to <code translate="no" dir="ltr">groups_states</code> actions (<code translate="no" dir="ltr">create</code>, <code translate="no" dir="ltr">start</code>, <code translate="no" dir="ltr">destroy</code>) for groups in the VM.</li> <li>
+<code translate="no" dir="ltr">InstanceOrchestration.retries</code> (optional <code translate="no" dir="ltr">int32</code>): Number of times the Orchestrator attempts to restart a failed instance. Defaults to the value of the sysprop <code translate="no" dir="ltr">ro.boot.sdv.orchestrator.recovery.max_retries</code> or <code translate="no" dir="ltr">0</code> if not defined.</li> <li>
+<code translate="no" dir="ltr">InstanceOrchestration.state</code> (repeated <code translate="no" dir="ltr">OrchestrationState</code>): Maps a boolean <code translate="no" dir="ltr">condition</code> expression to <code translate="no" dir="ltr">instances_states</code> actions (<code translate="no" dir="ltr">create</code>, <code translate="no" dir="ltr">start</code>, <code translate="no" dir="ltr">destroy</code>) for instances declared in the same <code translate="no" dir="ltr">instance</code> block.</li> </ul> <aside class="caution"><strong>Caution:</strong><span> Don't use VSIDL to configure custom modes. To configure custom modes, provide a custom textproto file (with the extension <code translate="no" dir="ltr">.textproto</code>) file using the <code translate="no" dir="ltr">orchestration</code> resource block in the <code translate="no" dir="ltr">service_bundle_manifest</code>. In addition, when a VM declares multiple <code translate="no" dir="ltr">instance</code> blocks for the same service bundle, <code translate="no" dir="ltr">vsidlc</code> only reads <code translate="no" dir="ltr">retries</code> from the first <code translate="no" dir="ltr">instance</code> block for that service bundle.</span></aside> <h3 id="constraints-orchestration">Constraints</h3> <ul> <li>
+<strong>Non-empty instance states (E10F):</strong> An <code translate="no" dir="ltr">instances_states</code> block should specify at least one instance in <code translate="no" dir="ltr">create</code>, <code translate="no" dir="ltr">start</code>, or <code translate="no" dir="ltr">destroy</code>.</li> <li>
+<strong>Non-empty group states (E110):</strong> A <code translate="no" dir="ltr">groups_states</code> block should specify at least one group in <code translate="no" dir="ltr">create</code>, <code translate="no" dir="ltr">start</code>, or <code translate="no" dir="ltr">destroy</code>.</li> <li>
+<strong>Instance orchestration or group membership (E114):</strong> Every service bundle instance should belong to at least one group or define an explicit <code translate="no" dir="ltr">orchestration</code> block so that it can be started.</li> <li>
+<strong>Instance started (E115):</strong> A service bundle instance with orchestration configured should have a <code translate="no" dir="ltr">start</code> transition either in its own <code translate="no" dir="ltr">orchestration</code> block or through one of its groups or supergroups.</li> <li>
+<strong>Non-empty orchestration group (E116):</strong> Every orchestration group should contain at least one service bundle instance or subgroup.</li> <li>
+<strong>Condition state typos (E117):</strong> State identifiers in <code translate="no" dir="ltr">condition</code> expressions that closely resemble standard VPM power or vehicle state names trigger a typo warning.</li> <li>
+<strong>Group uniqueness (E319):</strong> Orchestration group names must be unique within each VM.</li> <li>
+<strong>No group cycles (E414):</strong> Orchestration group <code translate="no" dir="ltr">subgroup</code> and <code translate="no" dir="ltr">subgroup_of</code> relationships must not contain circular dependencies.</li> <li>
+<strong>Non-negative retries (E415):</strong> <code translate="no" dir="ltr">retries</code> must be <code translate="no" dir="ltr">0</code> or greater.</li> <li>
+<strong>Balanced parentheses (E417):</strong> Orchestration <code translate="no" dir="ltr">condition</code> expressions must use a valid, balanced sequence of parentheses.</li> <li>
+<strong>Valid instance state references (E418):</strong> Every entry in <code translate="no" dir="ltr">instances_states</code> (<code translate="no" dir="ltr">create</code>, <code translate="no" dir="ltr">start</code>, or <code translate="no" dir="ltr">destroy</code>) must reference an instance declared in the same <code translate="no" dir="ltr">instance</code> (<code translate="no" dir="ltr">service_bundle_instance</code>) block.</li> <li>
+<strong>Valid group state references (E419):</strong> Every entry in <code translate="no" dir="ltr">groups_states</code> (<code translate="no" dir="ltr">create</code>, <code translate="no" dir="ltr">start</code>, or <code translate="no" dir="ltr">destroy</code>) must reference an orchestration group defined in the same VM.</li> <li>
+<strong>Valid condition syntax (E41D):</strong> Orchestration <code translate="no" dir="ltr">condition</code> expressions must be syntactically valid boolean expressions.</li> </ul> <h2 id="health">Health monitoring and QoS</h2> <p>This section explains the <code translate="no" dir="ltr">Health</code> and <code translate="no" dir="ltr">QualityOfService</code> message types, which configure periodic heartbeat monitoring and topic-level Quality of Service (QoS) tracking on a service bundle instance.</p> <h3 id="ebnf-grammar-health">EBNF grammar</h3> 
+<pre>Health = "{" , { HealthElement } , "}" ;
+
+HealthElement =
+  "initial_delay_ms" , ":" , Integer |
+  "period_ms" , ":" , Integer |
+  "num_periods" , ":" , Integer |
+  "task_duration_ms" , ":" , Integer
+;
+
+QualityOfService = "{" , { QualityOfServiceElement } , "}" ;
+
+QualityOfServiceElement =
+  "topic" , ":" , String |
+  "config" , QualityOfServiceConfig
+;
+
+QualityOfServiceConfig = "{" , { QualityOfServiceConfigElement } , "}" ;
+
+QualityOfServiceConfigElement =
+  "qos_period_threshold_ms" , ":" , Integer |
+  "qos_latency_threshold_ms" , ":" , Integer
+;
+</pre> <h3 id="proto-definition-health">Proto definition</h3> 
+<pre>// Inside Host.Vm.ServiceBundleInstance:
+// Defines health monitoring configuration
+message Health {
+  uint64 initial_delay_ms = 1;
+  uint64 period_ms = 2;
+  uint64 num_periods = 3;
+  uint64 task_duration_ms = 4;
+}
+
+// Defines Quality of Service configuration
+message QualityOfService {
+  message QualityOfServiceConfig {
+    optional uint64 qos_period_threshold_ms = 1;
+    optional uint64 qos_latency_threshold_ms = 2;
+  }
+
+  string topic = 1;
+  QualityOfServiceConfig config = 2;
+}
+</pre> <h3 id="usage-example-health">Usage example</h3> 
+<pre>instance {
+  name: "instance-main"
+  service_bundle_manifest: "TireAnalytics"
+  group: "auto_start"
+
+  health {
+    initial_delay_ms: 20
+    period_ms: 200
+    num_periods: 4
+    task_duration_ms: 500
+  }
+
+  qos {
+    topic: "pressure"
+    config {
+      qos_period_threshold_ms: 100
+      qos_latency_threshold_ms: 50
+    }
+  }
+}
+</pre> <h3 id="explanation-health">Explanation</h3> <p><code translate="no" dir="ltr">Health</code> and <code translate="no" dir="ltr">QualityOfService</code> configure runtime monitoring in the generated <code translate="no" dir="ltr">health.textproto</code> file (<code translate="no" dir="ltr">ServiceBundleHealthConfiguration</code>) for a service bundle instance:</p> <ul> <li>
+<code translate="no" dir="ltr">Health</code>: Configures periodic heartbeat monitoring by the Health Monitor: <ul> <li>
+<code translate="no" dir="ltr">initial_delay_ms</code> (<code translate="no" dir="ltr">uint64</code>): Maximum time in milliseconds between instance startup (<code translate="no" dir="ltr">STARTED</code> state) and the first reported heartbeat.</li> <li>
+<code translate="no" dir="ltr">period_ms</code> (<code translate="no" dir="ltr">uint64</code>): Expected interval in milliseconds between consecutive heartbeats.</li> <li>
+<code translate="no" dir="ltr">num_periods</code> (<code translate="no" dir="ltr">uint64</code>): Number of reporting periods a heartbeat can be missed before the Health Monitor considers the instance unhealthy.</li> <li>
+<code translate="no" dir="ltr">task_duration_ms</code> (<code translate="no" dir="ltr">uint64</code>): Duration in milliseconds of the periodic business logic task executed by the service bundle.</li> </ul>
+</li> <li>
+<code translate="no" dir="ltr">QualityOfService</code>: Configures QoS monitoring for a specific publication topic: <ul> <li>
+<code translate="no" dir="ltr">topic</code> (<code translate="no" dir="ltr">string</code>): Name of the published topic to monitor.</li> <li>
+<code translate="no" dir="ltr">config.qos_period_threshold_ms</code> (optional <code translate="no" dir="ltr">uint64</code>): Maximum allowable interval in milliseconds between consecutive QoS heartbeats on the topic.</li> <li>
+<code translate="no" dir="ltr">config.qos_latency_threshold_ms</code> (optional <code translate="no" dir="ltr">uint64</code>): Maximum allowable interval in milliseconds between data publication and data processing timestamps.</li> </ul>
+</li> </ul> <h3 id="constraints-health">Constraints</h3> <ul> <li>
+<strong>Unique QoS topics (E31A):</strong> Each <code translate="no" dir="ltr">qos</code> block within an instance must specify a unique <code translate="no" dir="ltr">topic</code>.</li> <li>
+<strong>Positive heartbeat period (E41A):</strong> <code translate="no" dir="ltr">period_ms</code> in a <code translate="no" dir="ltr">health</code> block must be greater than <code translate="no" dir="ltr">0</code>.</li> <li>
+<strong>Positive number of periods (E41B):</strong> <code translate="no" dir="ltr">num_periods</code> in a <code translate="no" dir="ltr">health</code> block must be greater than <code translate="no" dir="ltr">0</code>.</li> <li>
+<strong>Mandatory QoS threshold (E41C):</strong> Each <code translate="no" dir="ltr">qos</code> block must include a <code translate="no" dir="ltr">config</code> block that specifies at least one threshold (<code translate="no" dir="ltr">qos_period_threshold_ms</code> or <code translate="no" dir="ltr">qos_latency_threshold_ms</code>).</li> <li>
+<strong>QoS topic publisher exists (E41E):</strong> The service bundle associated with the instance must declare a <code translate="no" dir="ltr">publisher</code> that publishes on the <code translate="no" dir="ltr">topic</code> specified in each <code translate="no" dir="ltr">qos</code> block.</li> <li>
+<strong>Heartbeat publisher exists (E41F):</strong> If an instance defines a <code translate="no" dir="ltr">health</code> block, its associated service bundle must declare a <code translate="no" dir="ltr">publisher</code> that references the <code translate="no" dir="ltr">com.android.sdv.health.ServiceHeartbeat</code> message.</li> </ul><div class="_attribution">
   <p class="_attribution-p">
     &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
     <a href="https://source.android.com/docs/automotive/sdv/core-areas/vsidl/language-specification" class="_attribution-link">https://source.android.com/docs/automotive/sdv/core-areas/vsidl/language-specification</a>

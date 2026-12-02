@@ -1,7 +1,47 @@
-<h1>Service bundle metadata</h1>  <p>This page explains how to use the mandatory and optional service bundle metadata fields.</p> <h2 id="mandatory-metadata">Mandatory metadata</h2> <p>The service bundle execution model requires each service bundle to define the following metadata:</p> <ul> <li>Name of the service according to the <a href="../../core-areas/naming-conventions#service-name">SDV naming convention</a>
-</li> <li>Integer and string representation of the service bundle version</li> <li>Path to the <a href="service-bundle-development">service bundle library</a>
-</li> </ul> 
-<pre>sdv_service_bundle_metadata {
+<h1>Service bundle metadata</h1>  <p>This page explains how to use the mandatory and optional service bundle metadata fields.</p> <p>In Android 17 QPR2 and higher, you can declare service bundle metadata in <code translate="no" dir="ltr">.vsidl</code> files using <code translate="no" dir="ltr">apex</code> and <code translate="no" dir="ltr">service_bundle_manifest</code> blocks in the <a href="../../core-areas/vsidl/system-graph#apex">VSIDL system graph</a> to automatically generate <code translate="no" dir="ltr">sdv_service_bundles_manifest.textproto</code> and Soong build targets.</p> <h2 id="mandatory-metadata">Mandatory metadata</h2> <p>The service bundle execution model requires each service bundle to define the following metadata:</p> <ul> <li>Name of the service according to the <a href="../../core-areas/naming-conventions#service-name">SDV naming convention</a>
+</li> <li>Integer and string representation of the service bundle version</li> <li><p>Path to the <a href="service-bundle-development">service bundle library</a></p></li> </ul> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+<p>When defining an <a href="../../core-areas/vsidl/system-graph#apex">APEX in the VSIDL system graph</a>, declare service bundle metadata in a <code translate="no" dir="ltr">service_bundle_manifest</code> block inside an <code translate="no" dir="ltr">apex</code> block. <code translate="no" dir="ltr">vsidlc</code> uses this block to generate <code translate="no" dir="ltr">sdv_service_bundles_manifest.textproto</code> automatically:</p> 
+<pre data-language="">apex {
+  service_bundle_manifest {
+    # Required reference to a service_bundle defined in the VSIDL catalog.
+    service_bundle: "TheNameOfTheServiceBundle"
+
+    # Optional name of the service bundle in the manifest.
+    # Defaults to the unqualified name of service_bundle if omitted.
+    name: "TheNameOfTheServiceBundle"
+
+    # Optional Service Bundle Version Number (defaults to 0).
+    # Must be non-negative number.
+    version_number: 1
+
+    # Optional Service Bundle Version Name (defaults to "0.1 Alpha").
+    # Must be non-empty string.
+    version_name: "1.0 alpha"
+
+    # Optional path to the native library to be loaded as service bundle
+    # (mutually exclusive with native_library; defaults to
+    # "lib64/libsdv_lm_&lt;snake_case_service_bundle_fqn&gt;.so").
+    # Must be the relative path from the APEX root directory.
+    native_library_path: "lib64/libservice_bundle.so"
+  }
+}
+</pre>
+<aside class="tip"><strong>Tip:</strong><span> You can add several service bundles in one <code translate="no" dir="ltr">apex</code> block if they're to be stored in the same package.</span></aside>
+<pre data-language="">apex {
+  # Service bundle one.
+  service_bundle_manifest {
+    service_bundle: "ServiceBundleOne"
+    ...
+  }
+  # Service bundle two.
+  service_bundle_manifest {
+    service_bundle: "ServiceBundleTwo"
+    ...
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language="">sdv_service_bundle_metadata {
   # Name of the service bundle.
   #
   # Must follow SDV service naming convention rules.
@@ -24,8 +64,8 @@
   native_library_path: "lib64/libservice_bundle.so"
 }
 </pre>
-<aside class="tip"><strong>Tip:</strong><span> You can add several service bundles in one manifest file, if they are to be stored in the same package.</span></aside>
-<pre># Service bundle one.
+<aside class="tip"><strong>Tip:</strong><span> You can add several service bundles in one manifest file, if they're to be stored in the same package.</span></aside>
+<pre data-language=""># Service bundle one.
 sdv_service_bundle_metadata {
   name: "ServiceBundleOne"
   ...
@@ -35,22 +75,80 @@ sdv_service_bundle_metadata {
   name: "ServiceBundleTwo"
   ...
 }
-</pre> <h2 id="optional-metadata">Optional metadata</h2> <p>Optional metadata support specific SDV capabilities.</p> <h3 id="orchestration-metadata">Orchestration metadata</h3> <p>The SDV orchestration configuration provides a mechanism for controlling service bundles startup and shutdown behavior. The SDV orchestration configuration defines a set of rules that determine when and how actions are performed on service bundle instances. These rules are based on vehicle, power and custom modes.</p> <p>To associate an orchestration configuration to the service bundle, provide the path to the <code translate="no" dir="ltr">prebuilt_etc</code> module in the optional <code translate="no" dir="ltr">orchestration_config_path</code> field:</p> 
-<pre>sdv_service_bundle_metadata {
+</pre></section> </div> <h2 id="optional-metadata">Optional metadata</h2> <p>Optional metadata supports specific SDV capabilities.</p> <h3 id="orchestration-metadata">Orchestration metadata</h3> <p>The SDV orchestration configuration provides a mechanism for controlling service bundles startup and shutdown behavior. The SDV orchestration configuration defines a set of rules that determine when and how actions are performed on service bundle instances. These rules are based on vehicle, power and custom modes.</p> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+<p>When you define an <code translate="no" dir="ltr">apex</code> block in VSIDL, <code translate="no" dir="ltr">vsidlc</code> automatically generates the service bundle's orchestration configuration from your system graph and sets <code translate="no" dir="ltr">orchestration_config_path</code> to <code translate="no" dir="ltr">etc/&lt;ServiceBundleName&gt;/orchestrator.textproto</code>. To override the generated file with a custom textproto or customize its destination path in the APEX, add an <code translate="no" dir="ltr">orchestration</code> resource block to <code translate="no" dir="ltr">service_bundle_manifest</code>:</p> 
+<pre data-language="">apex {
+  service_bundle_manifest {
+    service_bundle: "TheNameOfTheServiceBundle"
+    ...
+    # Optional override for the orchestration config file.
+    # src is relative to the catalog directory.
+    # dst must be a relative path from the APEX root directory starting with "etc/".
+    orchestration {
+      src: "configuration.textproto"
+      dst: "etc/configuration/orchestration/configuration.textproto"
+    }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+<p>To associate an orchestration configuration to the service bundle, provide the path to the <code translate="no" dir="ltr">prebuilt_etc</code> module in the optional <code translate="no" dir="ltr">orchestration_config_path</code> field:</p> 
+<pre data-language="">sdv_service_bundle_metadata {
   ...
   # Path to the orchestration config file.
   # Warning: Shall be relative path to the APEX root directory.
   orchestration_config_path: "etc/configuration/orchestration/configuration.textproto"
 }
-</pre> <h3 id="authorization-policy-path">Authorization policy path</h3> <p>The SDV authorization policy provides a mechanism for declaring permissions for the service bundle. The authorization policy defines what actions the service bundle can perform (such as publish, subscribe, serve, or call).</p> <p>To associate an authorization policy to the service bundle, provide the path to the <code translate="no" dir="ltr">prebuilt_etc</code> module in the optional <code translate="no" dir="ltr">authorization_policy_path</code> field:</p> 
-<pre>sdv_service_bundle_metadata {
+</pre></section> </div> <h3 id="authorization-policy-path">Authorization policy path</h3> <p>The SDV authorization policy provides a mechanism for declaring permissions for the service bundle. The authorization policy defines what actions the service bundle can perform (such as publish, subscribe, serve, or call).</p> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+<p>When you define an <code translate="no" dir="ltr">apex</code> block in VSIDL, <code translate="no" dir="ltr">vsidlc</code> automatically generates an authorization policy from the service bundle's communication units and sets <code translate="no" dir="ltr">authorization_policy_path</code> to <code translate="no" dir="ltr">etc/&lt;ServiceBundleName&gt;/permissions.textproto</code>. To override the generated policy with a custom file or customize its destination path in the APEX, add an <code translate="no" dir="ltr">authz</code> resource block to <code translate="no" dir="ltr">service_bundle_manifest</code>:</p> 
+<pre data-language="">apex {
+  service_bundle_manifest {
+    service_bundle: "TheNameOfTheServiceBundle"
+    ...
+    # Optional override for the authorization policy file.
+    # src is relative to the catalog directory.
+    # dst must be a relative path from the APEX root directory starting with "etc/".
+    authz {
+      src: "permissions.textproto"
+      dst: "etc/authz/permissions.textproto"
+    }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+<p>To associate an authorization policy to the service bundle, provide the path to the <code translate="no" dir="ltr">prebuilt_etc</code> module in the optional <code translate="no" dir="ltr">authorization_policy_path</code> field:</p> 
+<pre data-language="">sdv_service_bundle_metadata {
   ...
   # Path to the authorization policy file.
   # Warning: Shall be relative path to the APEX root directory.
   authorization_policy_path: "etc/authz/permissions.textproto"
 }
-</pre> <h3 id="reflection-metadata">VSIDL provider metadata</h3> <p>The VSIDL provider metadata is a part of a mechanism for integrating service bundles with Diagnostics and SOME/IP platforms agents.</p> <p>To associate a VSIDL provider metadata with a service bundle, provide the path to the <code translate="no" dir="ltr">prebuilt_etc</code> files that contain generated metadata files in the optional <code translate="no" dir="ltr">vsidl_schemas_path</code> / <code translate="no" dir="ltr">diagnostics_config_path</code> / (SOME/IP config APEX only) <code translate="no" dir="ltr">external_service_bundle_metadata_path</code> field:</p> 
-<pre>sdv_service_bundle_metadata {
+</pre></section> </div> <h3 id="reflection-metadata">VSIDL provider metadata</h3> <p>The VSIDL provider metadata is a part of a mechanism for integrating service bundles with diagnostics and SOME/IP platforms agents.</p> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+<p>When you define an <code translate="no" dir="ltr">apex</code> block in VSIDL, <code translate="no" dir="ltr">vsidlc</code> automatically generates and registers the VSIDL schema (<code translate="no" dir="ltr">etc/&lt;ServiceBundleName&gt;/vsidl-config.binpb</code>), diagnostics configuration (<code translate="no" dir="ltr">etc/&lt;ServiceBundleName&gt;/diagnostics-config.binpb</code>, when <code translate="no" dir="ltr">diagnostics_declaration</code> is present), and SOME/IP configuration (<code translate="no" dir="ltr">etc/&lt;ServiceBundleName&gt;/someip-config.binpb</code>, when SOME/IP mappings are present). To override these files or customize their destination paths in the APEX, add <code translate="no" dir="ltr">vsidl_schema</code>, <code translate="no" dir="ltr">diagnostics</code>, or <code translate="no" dir="ltr">someip</code> resource blocks to <code translate="no" dir="ltr">service_bundle_manifest</code>:</p> 
+<pre data-language="">apex {
+  service_bundle_manifest {
+    service_bundle: "TheNameOfTheServiceBundle"
+    ...
+    # Path to the file with protobuf schemas extracted from bundle's VSIDL definition.
+    # Warning: Must be relative path to the APEX root directory starting with "etc/".
+    vsidl_schema {
+      dst: "etc/vsidl_provider/TheNameOfTheServiceBundle-vsidl-config.binpb"
+    }
+
+    # Path to the diagnostics config file.
+    # Warning: Shall be relative path to the APEX root directory starting with "etc/".
+    diagnostics {
+      dst: "etc/vsidl_provider/TheNameOfTheServiceBundle-diag-config.binpb"
+    }
+
+    # Path to the SOME/IP config file. To be used in SOME/IP configuration apex only.
+    # Warning: Must be relative path to the APEX root directory starting with "etc/".
+    someip {
+      dst: "etc/vsidl_provider/someip-config.binpb"
+    }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+<p>To associate VSIDL provider metadata with a service bundle, provide the path to the <code translate="no" dir="ltr">prebuilt_etc</code> files that contain generated metadata files in the optional <code translate="no" dir="ltr">vsidl_schemas_path</code>, <code translate="no" dir="ltr">diagnostics_config_path</code>, or (SOME/IP config APEX only) <code translate="no" dir="ltr">external_protocol_mapping_path</code> field:</p> 
+<pre data-language="">sdv_service_bundle_metadata {
   ...
   # Path to the file with protobuf schemas extracted from bundle's VSIDL definition.
   # Warning: Must be relative path to the APEX root directory.
@@ -64,8 +162,30 @@ sdv_service_bundle_metadata {
   # Warning: Must be relative path to the APEX root directory.
   external_protocol_mapping_path: "etc/vsidl_provider/someip-config.binpb"
 }
-</pre> <p>To learn more, see <a href="../../core-areas/vsidl">VSIDL Provider Overview</a>.</p> <h3 id="logtag-metadata">Log tag metadata</h3> <p>The log tag attribute specifies the unique identifier for logs generated by the service bundle. If this attribute is not defined, a default tag is automatically generated using the package name, service bundle name, and instance name. For optimal clarity, define a concise and unique log tag.</p> <h3 id="custom-metadata">Custom metadata</h3> <p>Custom metadata allows OEM and vendors to define some specific service bundle metadata</p> 
-<pre>sdv_service_bundle_metadata {
+</pre></section> </div> <p>To learn more, see <a href="../../core-areas/vsidl">VSIDL Provider and middleware overview</a>.</p> <h3 id="logtag-metadata">Log tag metadata</h3> <p>The log tag attribute specifies the unique identifier for logs generated by the service bundle. If this attribute isn't defined, a default tag is automatically generated using the package name, service bundle name, and instance name. For optimal clarity, define a concise and unique log tag.</p> <h3 id="custom-metadata">Custom metadata</h3> <p>Custom metadata lets OEMs and vendors define specific service bundle metadata.</p> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language="">apex {
+  service_bundle_manifest {
+    service_bundle: "TheNameOfTheServiceBundle"
+    ...
+    # Custom service bundle metadata map.
+    # Key is a string, value is a string.
+    #
+    # 1st custom metadata value.
+    metadata {
+      key: "question"
+      value: "Answer to the Ultimate Question of Life, the Universe, and Everything"
+    }
+    # 2nd custom metadata value.
+    metadata {
+      key: "answer"
+      value: "42"
+    }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language="">sdv_service_bundle_metadata {
   ...
   # Custom service bundle metadata map.
   # Key is a string, value is a string.
@@ -80,9 +200,25 @@ sdv_service_bundle_metadata {
     key: "answer" value: "42"
   }
 }
-</pre>
-<aside class="caution"><strong>Caution:</strong><span> The entire size of all custom metadata fields should be limited to 10 KB. This is a soft limit, which comes from the binder buffer limit. This can lead to a binder transaction failure and the metadata from entire service bundles becomes unavailable.</span></aside><aside class="tip"><strong>Tip:</strong><span> To reduce the size of the custom metadata field extract all the related metadata in a separate file, create a <code translate="no" dir="ltr">prebuilt_etc</code> module with this file and reference the path to this file in the custom metadata.</span></aside>
-<pre>sdv_service_bundle_metadata {
+</pre></section> </div>
+<aside class="caution"><strong>Caution:</strong><span> The entire size of all custom metadata fields should be limited to 10 KB. This is a soft limit, which comes from the binder buffer limit. This can lead to a binder transaction failure and the metadata from entire service bundles becomes unavailable.</span></aside><aside class="tip"><strong>Tip:</strong><span> To reduce the size of the custom metadata field, extract all the related metadata in a separate file, create a <code translate="no" dir="ltr">prebuilt_etc</code> module with this file and reference the path to this file in the custom metadata.</span></aside><div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language="">apex {
+  prebuilt_etc: "custom_metadata_file"
+
+  service_bundle_manifest {
+    service_bundle: "TheNameOfTheServiceBundle"
+    ...
+    # Custom metadata values are stored in etc/.
+    metadata {
+      key: "path_to_custom_metadata"
+      value: "etc/configuration/file"
+    }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language="">sdv_service_bundle_metadata {
   ...
   # Custom metadata values are stored in etc/.
   custom_metadata {
@@ -90,8 +226,82 @@ sdv_service_bundle_metadata {
     value: "etc/configuration/file"
   }
 }
-</pre> <h2 id="full-example">Full example</h2> 
-<pre># proto-file: //system/software_defined_vehicle/core_services/service_bundles_registry/proto/sdv_service_bundles_manifest.proto
+</pre></section> </div> <h2 id="full-example">Full example</h2> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language=""># proto-file: //system/software_defined_vehicle/vsidl/language/src/protos/sdv/vsidl/v1/syntax.proto
+# proto-message: VsidlEntry
+
+package: "com.sdv.oem.example"
+
+apex {
+  prebuilt_etc: "custom_metadata_file"
+
+  # SDV service bundle manifest.
+  service_bundle_manifest {
+    # Reference to the service bundle in the catalog.
+    service_bundle: "TheNameOfTheServiceBundle"
+
+    # Name of the service bundle.
+    # Must follow SDV service naming convention rules.
+    name: "TheNameOfTheServiceBundle"
+
+    # Service Bundle Version Number.
+    # Must be non-negative number.
+    version_number: 42
+
+    # Service Bundle Version Name.
+    # Must be non-empty string.
+    version_name: "42.0.beta"
+
+    # Path to the native library to be loaded as service bundle.
+    # Must be the relative path from the APEX root directory.
+    native_library_path: "lib64/libservice_bundle.so"
+
+    # The log tag used for Android logging for the service bundle.
+    # If not specified, a tag derived from service bundle FQIN will be used.
+    log_tag: "current_service_bundle"
+
+    # Path to the orchestration config file.
+    # Warning: Shall be relative path to the APEX root directory.
+    orchestration {
+      dst: "etc/configuration/orchestration/configuration.textproto"
+    }
+
+    # Path to the file with protobuf schemas extracted from bundle's VSIDL definition.
+    # Warning: Must be relative path to the APEX root directory.
+    vsidl_schema {
+      dst: "etc/vsidl_provider/TheNameOfTheServiceBundle-vsidl-config.binpb"
+    }
+
+    # Path to the diagnostics config file.
+    # Warning: Must be relative path to the APEX root directory.
+    diagnostics {
+      dst: "etc/vsidl_provider/TheNameOfTheServiceBundle-diag-config.binpb"
+    }
+
+    # Path to the SOME/IP config file. To be used in SOME/IP configuration apex only.
+    # Warning: Must be relative path to the APEX root directory.
+    someip {
+      dst: "etc/vsidl_provider/someip-config.binpb"
+    }
+
+    # Custom service bundle metadata string.
+    # Key is a string, value is a string.
+    metadata {
+      key: "key"
+      value: "value"
+    }
+
+    # Custom metadata values are stored in etc/.
+    metadata {
+      key: "path_to_custom_metadata"
+      value: "etc/configuration/file"
+    }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language=""># proto-file: //system/software_defined_vehicle/core_services/service_bundles_registry/proto/sdv_service_bundles_manifest.proto
 # proto-message: SdvServiceBundleManifestEntry
 
 # SDV service bundle.
@@ -144,7 +354,7 @@ sdv_service_bundle_metadata {
     value: "etc/configuration/file"
   }
 }
-</pre> <h2 id="references">References</h2> <ul> <li><a href="service-bundle-development">Service bundle development guide</a></li> <li><a href="../../core-areas/naming-conventions#service-name">SDV naming convention</a></li> <li><a href="../../core-areas/vsidl">SDV metadata file sample</a></li> </ul><div class="_attribution">
+</pre></section> </div> <h2 id="references">References</h2> <ul> <li><a href="service-bundle-development">Service bundle development guide</a></li> <li><a href="../../core-areas/naming-conventions#service-name">SDV naming convention</a></li> <li><a href="../../core-areas/vsidl">SDV metadata file sample</a></li> </ul><div class="_attribution">
   <p class="_attribution-p">
     &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
     <a href="https://source.android.com/docs/automotive/sdv/workstreams/core/service-bundle-metadata" class="_attribution-link">https://source.android.com/docs/automotive/sdv/workstreams/core/service-bundle-metadata</a>

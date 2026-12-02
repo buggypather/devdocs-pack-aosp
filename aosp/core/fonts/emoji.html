@@ -1,0 +1,146 @@
+<h1>Integrate 3D emoji font</h1>  <p>Android 17 QPR1 introduces a bitmap emoji font to replace the existing vector font, featuring emoji designs that look three-dimensional and modern while maintaining familiarity for users. Adopting this font offers a consistent, high-fidelity, and visually polished emoji experience across Android devices.</p> <h2 id="prerequisites">Prerequisites</h2> <p>The 3D emoji font is supported on Android 17 QPR1 and higher. Use the instructions on this page and the final font files to integrate the emoji font. No additional CL patches are required.</p> <aside class="note"><strong>Note:</strong><span> If this doesn't align with your build or device schedule, <a href="https://issuetracker.google.com/issues/new">file a bug</a> as soon as possible so we can discuss alternative options. If you have additional performance considerations or concerns, include them in the bug report.</span></aside> <h2 id="font-resources">Font resources</h2> <p>Fonts are available in standard bitmap fonts and Wear OS-optimized fonts. Each is available in <code translate="no" dir="ltr">noflags</code> and <code translate="no" dir="ltr">flagsonly</code> variations:</p> <ul> <li>
+<code translate="no" dir="ltr">noflags</code>: Contains all non-flag emoji glyphs. You can dynamically update this font file over Google Mobile Services (GMS), so apps automatically receive new emoji releases without requiring a full system OTA update.</li> <li>
+<code translate="no" dir="ltr">flagsonly</code>: Contains national flag emoji glyphs. This file isn't updated over GMS.</li> </ul> <p><strong>Download links:</strong></p> <ul> <li>Standard bitmap fonts support resolutions up to 192 px: <ul> <li>No flags version: <a href="https://android.googlesource.com/platform/external/noto-fonts/+/refs/heads/android17-qpr2-release/emoji-compat/font/2.052/Noto-3D-192-noflags.ttf">Noto-3D-192-noflags.ttf</a>
+</li> <li>Flags-only version: <a href="https://android.googlesource.com/platform/external/noto-fonts/+/refs/heads/android17-qpr2-release/emoji-compat/font/2.052/Noto-3D-192-flagsonly.ttf">Noto-3D-192-flagsonly.ttf</a>
+</li> </ul>
+</li> <li>Wear OS-optimized bitmap fonts support resolutions up to 64 px: <ul> <li>No flags version: <a href="https://android.googlesource.com/platform/external/noto-fonts/+/refs/heads/android17-qpr2-release/emoji-compat/font/2.052/Noto-3D-watch-noflags.ttf">Noto-3D-watch-noflags.ttf</a>
+</li> <li>Flags-only version: <a href="https://android.googlesource.com/platform/external/noto-fonts/+/refs/heads/android17-qpr2-release/emoji-compat/font/2.052/Noto-3D-watch-flagsonly.ttf">Noto-3D-watch-flagsonly.ttf</a>
+</li> </ul>
+</li> <li>
+<a href="https://android.googlesource.com/platform/external/noto-fonts/+/refs/heads/android17-qpr2-release/emoji-compat/font/2.052/">Bitmap emoji test fonts</a>: Access test fonts to verify bitmap rendering on test devices.</li> </ul> <p><img src="https://source.android.com/static/docs/core/fonts/images/noto_3d_emoji_comparison.png" alt="Noto 3D emoji font resolution comparison" width="700px" class="android-image-dark-theme-background"> </p> <p><strong>Figure 1.</strong> Noto 3D emoji font resolution comparison.</p> <h2 id="font-deployment-guide">Font deployment guide</h2> <p>The following table outlines the recommended strategy for font selection based on hardware capabilities:</p> <table> <tr>
+<th>Hardware tier</th>
+<th>Return value of <code translate="no" dir="ltr">isLowRamDevice</code>
+</th>
+<th>Selection strategy</th>
+<th>Recommendation and compliance notes</th>
+</tr> <tr>
+<td>High end</td>
+<td><code translate="no" dir="ltr">false</code></td>
+<td>Choose either standard bitmap fonts (max. 192 px) or vector fonts (COLRv1).</td>
+<td>Recommended standard given performance metrics and consistency.</td>
+</tr> <tr>
+<td>Low end, such as Android (Go edition) devices</td>
+<td><code translate="no" dir="ltr">true</code></td>
+<td>Strictly vector based. Continue to use NotoColorEmoji (COLRv1), and don't switch to any updated bitmap fonts.</td>
+<td>Mandatory requirement: <a href="../../compatibility/17/android-17-cdd#3813_unicode_and_font">Vector fonts</a> are required for these devices.</td>
+</tr> <tr>
+<td>Wearable</td>
+<td>N/A</td>
+<td>Use Wear OS-optimized bitmap fonts.</td>
+<td>Scaled for watch hardware.</td>
+</tr> </table> <h2 id="performance-summary">Performance summary</h2> <p>Noto 3D bitmap fonts are prerasterized and optimized for mobile rendering, resulting in negligible latency overhead compared to the respective 2D vector fonts.</p> <p>While native heap usage can temporarily increase when an emoji picker is active, this memory is transient and is automatically reclaimed by the system when an app moves to the background or the system is under memory pressure.</p> <h2 id="code-integration">Code integration</h2> <p>For Android 17 QPR1 and higher builds, the font binaries and targets are preintegrated in AOSP under <code translate="no" dir="ltr">font/2.052/</code>. To set the build flags in your <code translate="no" dir="ltr">device.mk</code> file, see <a href="#configure-3d-emoji">Configure the 3D emoji font on your device</a>.</p> <p>If your Android 17 QPR1 build was finalized or released before completing this integration, no additional OEM work is required. Emoji are automatically updated for users through the GMSCore 3D font download.</p> <h3 id="add-font-files">Add font files for Android 17 QPR1</h3> <p>If you're integrating into an Android 17 QPR1 build, follow these steps to add the font files in font version 2.052:</p> <ol> <li>In the <code translate="no" dir="ltr">~&lt;source_root&gt;/external/noto-fonts/emoji-compat/font/</code> directory, create a directory named <code translate="no" dir="ltr">2.052</code>.</li> <li>
+<a href="https://android.googlesource.com/platform/external/noto-fonts/+/refs/heads/android17-qpr2-release/emoji-compat/font/2.052/">Download the font files</a> and place them in the <code translate="no" dir="ltr">2.052</code> directory.</li> </ol> <p>Your final structure should look like this:</p> 
+<pre>
+~&lt;source_root&gt;/external/noto-fonts/emoji-compat/font/
+├── 2.048
+│   └── NotoColorEmoji-flagsonly.ttf
+├── 2.051
+│   ├── NotoColorEmoji-noflags.ttf
+│   └── Noto-COLRv1-noflags.ttf
+└── 2.052
+    ├── Noto-3D-192-flagsonly.ttf
+    ├── Noto-3D-192-noflags.ttf
+    ├── Noto-3D-watch-flagsonly.ttf
+    └── Noto-3D-watch-noflags.ttf
+</pre> <h3 id="update-font-files-target">Update the font files target</h3> <p>In <code translate="no" dir="ltr">~&lt;source_root&gt;/external/noto-fonts/emoji-compat/Android.bp</code>, add the following code snippets to update the <code translate="no" dir="ltr">NotoColorEmoji.ttf</code> and <code translate="no" dir="ltr">NotoColorEmojiFlags.ttf</code> targets:</p> 
+<pre>soong_config_module_type {
+    name: "emoji_prebuilt_font",
+    module_type: "prebuilt_font",
+    config_namespace: "emoji_fonts",
+    variables: [
+        "emoji_font_type",
+        "emoji_font_flag_type",
+    ],
+    properties: ["src"],
+}
+
+soong_config_string_variable {
+    name: "emoji_font_type",
+    values: [
+        "3d_large",
+        "3d_wear",
+        "COLRv1",
+    ],
+}
+
+soong_config_string_variable {
+    name: "emoji_font_flag_type",
+    values: [
+        "3d_large",
+        "3d_wear",
+        "2d",
+    ],
+}
+
+// Individual filegroups for each format to manage versioning independently.
+// This separates versioning (release flags) from format selection.
+filegroup {
+    name: "NotoColorEmoji_2D",
+    srcs: ["font/2.051/Noto-COLRv1-noflags.ttf"],
+}
+
+filegroup {
+    name: "NotoColorEmoji_wear",
+    srcs: ["font/2.052/Noto-3D-watch-noflags.ttf"],
+}
+
+filegroup {
+    name: "NotoColorEmoji_large",
+    srcs: ["font/2.052/Noto-3D-192-noflags.ttf"],
+}
+
+// 2D emoji font
+filegroup {
+    name: "NotoColorEmojiFlags_2D",
+    srcs: ["font/2.048/NotoColorEmoji-flagsonly.ttf"],
+}
+
+filegroup {
+    name: "NotoColorEmojiFlags_wear",
+    srcs: ["font/2.052/Noto-3D-watch-flagsonly.ttf"],
+}
+
+filegroup {
+    name: "NotoColorEmojiFlags_large",
+    srcs: ["font/2.052/Noto-3D-192-flagsonly.ttf"],
+}
+
+// Main targets that only handle format selection, routing to the appropriate filegroup.
+emoji_prebuilt_font {
+    name: "NotoColorEmoji.ttf",
+    dist: {
+        targets: ["droidcore"],
+    },
+    src: select(soong_config_variable("emoji_fonts", "emoji_font_type"), {
+        "3d_large": ":NotoColorEmoji_large",
+        "3d_wear": ":NotoColorEmoji_wear",
+        "COLRv1": ":NotoColorEmoji_2D",
+        default: ":NotoColorEmoji_large", // Default to 3D large
+    }),
+}
+
+emoji_prebuilt_font {
+    name: "NotoColorEmojiFlags.ttf",
+    dist: {
+        targets: ["droidcore"],
+    },
+    src: select(soong_config_variable("emoji_fonts", "emoji_font_flag_type"), {
+        "3d_large": ":NotoColorEmojiFlags_large",
+        "3d_wear": ":NotoColorEmojiFlags_wear",
+        "2d": ":NotoColorEmojiFlags_2D",
+        default: ":NotoColorEmojiFlags_large", // Default to 3D large flags
+    }),
+}
+</pre> <h2 id="configure-3d-emoji">Configure the 3D emoji font on your device</h2> <p>The <code translate="no" dir="ltr">Noto-3D-192-noflags.ttf</code> and <code translate="no" dir="ltr">Noto-3D-192-flagsonly.ttf</code> variants are configured as the default option, so no additional configuration is required if your OS uses these variants.</p> <p><img src="https://source.android.com/static/docs/core/fonts/images/Noto-3D-192px.png" alt="Noto 3D 192px emoji explorer variants" width="700px" class="android-image-dark-theme-background"> </p> <p><strong>Figure 2.</strong> Noto 3D 192px emoji explorer variants.</p> <p>If you choose a different font variant for your device build, configure the corresponding build flags in your <code translate="no" dir="ltr">device.mk</code> file:</p> <p>For <code translate="no" dir="ltr">Noto-COLRv1-noflags.ttf</code> and <code translate="no" dir="ltr">NotoColorEmoji-flagsonly.ttf</code>:</p> 
+<pre># Configure emoji font type
+$(call soong_config_set,emoji_fonts,emoji_font_type,COLRv1)
+$(call soong_config_set,emoji_fonts,emoji_font_flag_type,2d)
+</pre> <p>For <code translate="no" dir="ltr">Noto-3D-watch-noflags.ttf</code> and <code translate="no" dir="ltr">Noto-3D-watch-flagsonly.ttf</code>:</p> 
+<pre>$(call soong_config_set,emoji_fonts,emoji_font_type,3d_wear)
+$(call soong_config_set,emoji_fonts,emoji_font_flag_type,3d_wear)
+</pre> <p>Figure 3 illustrates the emoji rendering for the Wear OS 64 px variant:</p> <p><img src="https://source.android.com/static/docs/core/fonts/images/Noto-3D-watch.png" alt="Noto 3D Wear OS 64px emoji variants" width="700px" class="android-image-dark-theme-background"> </p> <p><strong>Figure 3.</strong> Noto 3D Wear OS 64 px emoji variants.</p> <p>After configuring <code translate="no" dir="ltr">device.mk</code>, build your target and flash the build to your device. For more information about building and flashing, see <a href="../../setup/build/building">Building Android</a>.</p><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://source.android.com/docs/core/fonts/emoji" class="_attribution-link">https://source.android.com/docs/core/fonts/emoji</a>
+  </p>
+</div>

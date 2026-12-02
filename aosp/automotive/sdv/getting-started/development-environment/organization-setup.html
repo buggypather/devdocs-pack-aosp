@@ -1,26 +1,273 @@
-<h1>Organization setup</h1>  <aside class="note"><strong>Note:</strong><span> Complete <a href="cloud">Cloud development</a> before you continue.</span></aside> <p>If you set up Cloud Workstations for an organization, you can create a user workstation configuration with predownloaded and prebuilt code. This lets developers start working immediately without waiting for the build process to complete.</p> <p>To create a user workstation configuration, you create an admin workstation, run the build process once, create a snapshot of the persistent disk, and then use that snapshot to create a new workstation configuration.</p> <h2 id="create-admin-workstation">Create an admin workstation</h2> <p>Follow the steps in <a href="cloud#launch-the-workstation">Launch the workstation</a> to create and launch a single workstation. This serves as your base image.</p> <h2 id="build-targets">Build the targets</h2> <p>On the admin workstation, download the source code and build the targets. You can either manually build the targets or automate the build using the provided script.</p> <h3 id="manual-build">Manual build</h3> <p>Before running the build script, gain access to the code as described in <a href="../code-location#source-code-access">Source code access</a>. Then manually build the targets as described in <a href="../build">Download, build, and run</a>.</p> <aside class="note"><strong>Note:</strong><span> Skip the <strong>Run</strong> sections.</span></aside> <h3 id="automated-build">Automated build</h3> <p>Run the <code translate="no" dir="ltr">setup.sh</code> script provided in the <code translate="no" dir="ltr">sdv-setup</code> repository. This script automates cloning the Android source code and building the targets.</p> <p>The script takes several hours to complete. It clones the Android source code (approximately 30 minutes), and then builds the SDV IVI (2 hours), Media (30 minutes), and Core (10 minutes) targets.</p> <h2 id="platform-project">(Optional) Set up an Android Studio for Platform project</h2> <p>Android Studio for Platform (ASfP) is an IDE preinstalled on the Cloud Workstation. If your developers all work on the same project, you can configure an ASfP project in the disk snapshot or export a shareable <code translate="no" dir="ltr">.asfp-project</code> template (<code translate="no" dir="ltr">lunch</code> target, scoped <code translate="no" dir="ltr">directories</code>, and <code translate="no" dir="ltr">other_languages: [rust]</code>) that everyone can import. Follow the instructions in <a href="../ide-setup#setup-project">Create an SDV project</a> and <a href="https://developer.android.com/studio/platform/projects#project-templates">Shareable project templates (export and import)</a> to configure and share the project.</p> <h2 id="create-disk-snapshot">Create a disk snapshot</h2> <p>After the build completes, create a snapshot of the admin workstation's persistent disk.</p> <ol> <li>
-<p>Remove your Git configuration and cookies to prevent sharing personal credentials with other users:</p> 
-<pre>rm ~/.gitcookies
-rm ~/.gitconfig
+<h1>Organization setup</h1>  <aside class="note"><strong>Note:</strong><span> Complete <a href="cloud">Cloud development</a> in your Google Cloud project before continuing, unless your organization prohibits external prebuilt images and builds workstation artifacts from scratch instead. To build from scratch without running any steps on <a href="cloud">Cloud development</a>, skip directly to <a href="#from-scratch">Build a workstation environment from scratch</a>.</span></aside> <p>Organization administrators setting up Google Cloud Workstations for an engineering team have three ways to provision developer environments:</p> <ul> <li>
+<strong>Share the prebuilt Android 17 snapshot directly (recommended, under 10 minutes):</strong> Reuse <code translate="no" dir="ltr">sdv-android17-home-snapshot</code> and <code translate="no" dir="ltr">sdv-android17-config</code> from <a href="cloud">Cloud development</a> so every developer gets a fresh 1,000 GB home disk hydrated from the prebuilt Android 17 image without running a multi-hour source build.</li> <li>
+<strong>Customize the base snapshot from AOSP source (about 2 to 4 hours depending on targets built):</strong> Launch an admin workstation from the prebuilt snapshot, modify AOSP repositories or preconfigure IDE projects, capture a sanitized disk snapshot (<code translate="no" dir="ltr">aaos-sdv-dev-snapshot</code>), and point a team workstation configuration at that custom snapshot.</li> <li>
+<strong>Build a workstation environment from scratch (about 4 to 6 hours):</strong> Build your own container image in Artifact Registry and initialize a blank 1,000 GB persistent home disk (<code translate="no" dir="ltr">--pd-disk-size=1000</code>) without pulling artifacts from <code translate="no" dir="ltr">aaos-artifacts</code>. For step-by-step instructions, see <a href="#from-scratch">Build a workstation environment from scratch</a>.</li> </ul> <h2 id="share-prebuilt-config">Share the prebuilt Android 17 configuration</h2> <p>After you create <code translate="no" dir="ltr">sdv-cluster</code> and <code translate="no" dir="ltr">sdv-android17-config</code> in <a href="cloud">Cloud development</a>, you can provision dedicated workstations for developers on your team and grant each developer access through Identity and Access Management (IAM):</p> <ol> <li>
+<p>In <a href="https://docs.cloud.google.com/shell/docs/launching-cloud-shell#launch_from_the">Cloud Shell</a>, set your project, region (<code translate="no" dir="ltr">us-central1</code> or <code translate="no" dir="ltr">europe-west4</code> to match <code translate="no" dir="ltr">sdv-cluster</code>), and the developer's email address and workstation ID:</p> 
+<pre>export PROJECT_ID=YOUR_GCP_PROJECT_ID
+export REGION=us-central1
+export DEV_WORKSTATION=sdv-ws-alice
+export DEV_EMAIL=alice@example.com
+
+gcloud config set project "${PROJECT_ID}"
 </pre>
 </li> <li>
-<p>Remove the <code translate="no" dir="ltr">sdv-setup</code> repository to keep the base image clean:</p> 
-<pre>rm -rf ~/sdv-setup
+<p>Create the developer's workstation from <code translate="no" dir="ltr">sdv-android17-config</code> and grant project-level <code translate="no" dir="ltr">roles/workstations.operationViewer</code> so the developer can monitor start and stop operations:</p> 
+<pre>gcloud workstations create "${DEV_WORKSTATION}" \
+  --cluster="sdv-cluster" \
+  --config="sdv-android17-config" \
+  --region="${REGION}"
+
+gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+  --member="user:${DEV_EMAIL}" \
+  --role="roles/workstations.operationViewer"
+</pre>
+</li> <li><p>In the Google Cloud console, open <strong>Cloud Workstations &gt; Workstations</strong>, locate the developer's workstation, click <strong>More &gt; Add users</strong>, enter the developer's email address (<code translate="no" dir="ltr">roles/workstations.user</code>), and click <strong>Save</strong>.</p></li> </ol> <p>To let developers create their own workstations from <code translate="no" dir="ltr">sdv-android17-config</code>, open <strong>Cloud Workstations &gt; Workstation configurations</strong> in the Google Cloud console and grant <code translate="no" dir="ltr">roles/workstations.workstationCreator</code> on <code translate="no" dir="ltr">sdv-android17-config</code> (along with project-level <code translate="no" dir="ltr">roles/workstations.operationViewer</code>). For more information, see <a href="https://docs.cloud.google.com/workstations/docs/access-control">Access control with IAM</a>.</p> <h2 id="customize-snapshot">Customize the base snapshot from AOSP source</h2> <p>If your organization patches AOSP repositories, preinstalls internal tools, or prebuilds custom <code translate="no" dir="ltr">lunch</code> targets beyond the public Android 17 image, create a custom snapshot from an admin workstation.</p> <h3 id="create-admin-workstation">Create an admin workstation</h3> <p>Follow <a href="cloud#launch-the-workstation">Launch the workstation</a> to start and open a single admin workstation (<code translate="no" dir="ltr">sdv-workstation</code>). This workstation serves as your customization staging instance.</p> <h3 id="build-targets">Build custom targets</h3> <p>Inside the admin workstation, sync or modify the AOSP tree at <code translate="no" dir="ltr">~/Workspace/aaos-26q2</code> and compile any additional targets you want baked into every developer's home disk. Access your repositories as described in <a href="../code-location">Code location</a>, and then build your targets as described in <a href="../build">Download, build, and run</a>. Skip the Cuttlefish launch steps until after you capture the clean snapshot.</p> <h3 id="platform-project">(Optional) Set up an ASfP project</h3> <p>Android Studio for Platform (ASfP) is preinstalled in the prebuilt workstation container. If your developers work on the same subsystem, you can configure an ASfP project in the disk snapshot or export a shareable <code translate="no" dir="ltr">.asfp-project</code> template (<code translate="no" dir="ltr">lunch</code> target, scoped <code translate="no" dir="ltr">directories</code>, and <code translate="no" dir="ltr">other_languages: [rust]</code>) alongside your team's <code translate="no" dir="ltr">AGENTS.md</code> files. Follow <a href="../ide-setup#setup-project">Set up an IDE for SDV development</a> and <a href="https://developer.android.com/studio/platform/projects#project-templates">Shareable project templates (export and import)</a>.</p> <h3 id="create-disk-snapshot">Create a disk snapshot</h3> <p>After your build completes, sanitize personal credentials and capture a snapshot of the admin workstation's persistent home disk:</p> <ol> <li>
+<p>Inside the admin workstation, close any other open terminals, remove personal credential and shell history files, and clear your active shell's in-memory history before closing the terminal so they aren't copied to team workstations:</p> 
+<pre>rm -f ~/.gitcookies ~/.git-credentials ~/.netrc \
+  ~/.bash_history ~/.zsh_history
+</pre> <p>Inspect <code translate="no" dir="ltr">~/.gitconfig</code>, <code translate="no" dir="ltr">~/.ssh/</code>, <code translate="no" dir="ltr">~/.config/gcloud/</code>, <code translate="no" dir="ltr">~/.config/gh/</code>, and <code translate="no" dir="ltr">~/.android/adbkey*</code> to remove any personal keys or tokens, and close all open workstation terminals before stopping the instance.</p>
+</li> <li>
+<p>In Cloud Shell, set your project and region (matching the region of <code translate="no" dir="ltr">sdv-cluster</code>) and stop the admin workstation (<code translate="no" dir="ltr">sdv-workstation</code>) so all file system writes flush cleanly before snapshotting:</p> 
+<pre>export PROJECT_ID=YOUR_GCP_PROJECT_ID
+export REGION=us-central1
+
+gcloud config set project "${PROJECT_ID}"
+gcloud workstations stop sdv-workstation \
+  --cluster="sdv-cluster" \
+  --config="sdv-android17-config" \
+  --region="${REGION}"
+</pre>
+<aside class="warning"><strong>Warning:</strong><span> Stopping the workstation before creating the disk snapshot prevents file system corruption in the snapshot.</span></aside>
+</li> <li><p>In the Google Cloud console, open <strong>Compute Engine &gt; Disks</strong> and filter for the 1,000 GB regional persistent SSD disk backing <code translate="no" dir="ltr">sdv-workstation</code> (or run <code translate="no" dir="ltr">gcloud compute disks list
+--filter="labels.workstation_id=sdv-workstation"</code> in Cloud Shell).</p></li> <li><p>Select the 1,000 GB home disk, click <strong>Create snapshot</strong>, enter <code translate="no" dir="ltr">aaos-sdv-dev-snapshot</code> as the snapshot name, select <strong>Regional</strong> storage in <code translate="no" dir="ltr">${REGION}</code>, and click <strong>Create</strong> (if creating the snapshot from the CLI, pass <code translate="no" dir="ltr">--source-disk-region="${REGION}"</code> and <code translate="no" dir="ltr">--storage-location="${REGION}"</code> so the snapshot is stored regionally alongside <code translate="no" dir="ltr">sdv-cluster</code>).</p></li> </ol> <h3 id="create-new-config">Create the user workstation configuration</h3> <p>Create a team workstation configuration in Cloud Shell that initializes each new developer's home directory from <code translate="no" dir="ltr">aaos-sdv-dev-snapshot</code> across two NVIDIA T4-capable zones in <code translate="no" dir="ltr">${REGION}</code> (if you built a private container image in Artifact Registry instead of using <code translate="no" dir="ltr">aaos-artifacts</code>, grant <code translate="no" dir="ltr">roles/artifactregistry.reader</code> to <code translate="no" dir="ltr">sdv-ws-runner</code> and replace <code translate="no" dir="ltr">--container-custom-image</code> with your image URI). For more information about supported GPU zones, see <a href="https://cloud.google.com/workstations/docs/available-gpus#gpu_availability_by_region_and_zone">GPU availability by region and zone</a>:</p> 
+<pre>export REPLICA_ZONES=us-central1-a,us-central1-b
+
+gcloud workstations configs create user-workstation-config \
+  --cluster="sdv-cluster" \
+  --region="${REGION}" \
+  --replica-zones="${REPLICA_ZONES}" \
+  --machine-type="n1-standard-32" \
+  --accelerator-type="nvidia-tesla-t4" \
+  --accelerator-count=1 \
+  --enable-nested-virtualization \
+  --pool-size=0 \
+  --idle-timeout=7200 \
+  --running-timeout=43200 \
+  --service-account="sdv-ws-runner@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --container-custom-image="${REGION}-docker.pkg.dev/aaos-artifacts/sdv-images/sdv-asfp-public:20261105-094632" \
+  --pd-disk-type="pd-ssd" \
+  --pd-source-snapshot="projects/${PROJECT_ID}/global/snapshots/aaos-sdv-dev-snapshot"
+</pre> <h3 id="create-user-workstation">Create a user workstation</h3> <ol> <li>In the Google Cloud console, navigate to <strong>Cloud Workstations &gt; Workstations</strong>.</li> <li>Click <strong>Create workstation</strong> in the toolbar.</li> <li>Enter a workstation <strong>ID</strong> (for example, <code translate="no" dir="ltr">sdv-ws-user1</code>) and select <code translate="no" dir="ltr">user-workstation-config</code> as the <strong>Configuration</strong>.</li> <li>Click <strong>Create</strong>, and then click <strong>Start</strong> and <strong>Launch</strong> under <strong>Quick actions</strong> to verify that the home directory contains the files from your custom snapshot.</li> </ol> <p>For more information about managing team permissions on Cloud Workstations, see <a href="https://docs.cloud.google.com/workstations/docs/access-control">Access control with IAM</a>. When retiring a team environment, delete all user workstations, <code translate="no" dir="ltr">user-workstation-config</code>, <code translate="no" dir="ltr">aaos-sdv-dev-snapshot</code>, and <code translate="no" dir="ltr">sdv-cluster</code> (plus <code translate="no" dir="ltr">sdv-staging-config</code>, the <code translate="no" dir="ltr">sdv-images</code> Artifact Registry repository, and any <code translate="no" dir="ltr">${PROJECT_ID}_cloudbuild</code> staging bucket if you built from scratch) to stop storage and cluster control plane charges. For teardown commands, see <a href="cloud#cleanup">Stop or delete resources</a>.</p> <h2 id="from-scratch">Build a workstation environment from scratch</h2> <p>If your organization's security policy prohibits running prebuilt container or disk images from another organization's Google Cloud project, follow this section instead of <a href="cloud">Cloud development</a> to build the workstation container image, the Cuttlefish host packages, and the base home snapshot inside your own project:</p> <ol> <li>
+<p>In <a href="https://docs.cloud.google.com/shell/docs/launching-cloud-shell#launch_from_the">Cloud Shell</a>, inside a project where you have permissions to enable APIs, manage IAM service accounts, and create Compute Engine and Cloud Workstations resources (with regional quota for 32 N1 vCPUs, 2,000 GB of regional SSD persistent disk, and one optional NVIDIA T4 GPU), choose a Cloud Workstations region and two zones in that region that offer <code translate="no" dir="ltr">n1-standard-32</code> machines and NVIDIA T4 GPUs, enable the required APIs, create a Docker repository in Artifact Registry, and create <code translate="no" dir="ltr">sdv-ws-runner</code> with <code translate="no" dir="ltr">roles/artifactregistry.reader</code> alongside logging and monitoring write roles. In organization projects created after May 2024, also verify that the default Cloud Build service account (<code translate="no" dir="ltr">gcloud builds
+get-default-service-account</code>) has <code translate="no" dir="ltr">roles/cloudbuild.builds.builder</code> (or <code translate="no" dir="ltr">roles/artifactregistry.writer</code>, <code translate="no" dir="ltr">roles/storage.objectUser</code>, and <code translate="no" dir="ltr">roles/logging.logWriter</code>) so Cloud Build can push images. For more information about supported GPU zones, see <a href="https://cloud.google.com/workstations/docs/available-gpus#gpu_availability_by_region_and_zone">GPU availability by region and zone</a>:</p> 
+<pre>export PROJECT_ID=YOUR_GCP_PROJECT_ID
+export REGION=us-central1
+export REPLICA_ZONES=us-central1-a,us-central1-b
+export CUSTOM_IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/sdv-images/sdv-workstation:latest"
+
+gcloud config set project "${PROJECT_ID}"
+gcloud services enable artifactregistry.googleapis.com \
+  cloudbuild.googleapis.com compute.googleapis.com iam.googleapis.com \
+  workstations.googleapis.com
+
+gcloud artifacts repositories create sdv-images \
+  --repository-format="docker" \
+  --location="${REGION}"
+
+gcloud iam service-accounts create sdv-ws-runner \
+  --display-name="AAOS SDV Workstation Runner"
+
+for ROLE in roles/logging.logWriter roles/monitoring.metricWriter \
+  roles/artifactregistry.reader; do
+  gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+    --member="serviceAccount:sdv-ws-runner@${PROJECT_ID}.iam.gserviceaccount.com" \
+    --role="${ROLE}"
+done
 </pre>
 </li> <li>
-<p>Find the admin workstation disk:</p> <ol> <li>Keep the admin workstation running.</li> <li>In the Google Cloud console, enter <code translate="no" dir="ltr">VM Instances</code> in the search bar, and then click the top result.</li> <li>In the <strong>Filter</strong> bar, enter <code translate="no" dir="ltr">workstation_id:work-station</code>. <code translate="no" dir="ltr">work-station</code> should match the ID of your admin workstation. Press <strong>Enter</strong> to filter the results.</li> <li>Click the remaining entry.</li> <li>On the VM instance page, two different disks are listed in <strong>Storage</strong>. Click the disk that has a <strong>Size (GB)</strong> of <strong>1000</strong> and a <strong>Type</strong> of <strong>Regional SSD persistent disk</strong>. This disk contains the home directory that you want to snapshot.</li> </ol>
-</li> <li>
-<p>Stop the admin workstation:</p> <ol> <li>Keep the disk page open.</li> <li>In a new browser tab or window, open the Google Cloud console and navigate to the Cloud Workstations page. In the search bar, enter <code translate="no" dir="ltr">Cloud
-Workstations</code>, and then click the top result.</li> <li>Click <strong>Workstations</strong> in the side panel.</li> <li>Click the admin workstation (with workstation ID <strong>work-station</strong>) in the table.</li> <li>Click <strong>Stop</strong> in the toolbar, and then wait for the workstation to stop.</li> </ol> <aside class="warning"><strong>Warning:</strong><span> If you don't stop the workstation before creating the disk snapshot, you risk data corruption in the snapshot.</span></aside>
-</li> <li>
-<p>Create the disk snapshot:</p> <ol> <li>Switch back to the disk page, and then click <strong>Create snapshot</strong> in the toolbar.</li> <li>In the <strong>Name</strong> field, enter <code translate="no" dir="ltr">aaos-sdv-dev-snapshot</code>.</li> <li>Leave the remaining fields at their default values.</li> <li>At the bottom of the page, click <strong>Create</strong>.</li> </ol>
-</li> </ol> <p>After a short time, the disk snapshot is created and ready for use.</p> <h2 id="create-new-config">Create the user workstation configuration</h2> <p>Create a new workstation configuration that uses the snapshot as a starting point:</p> <ol> <li>Follow the instructions in <a href="cloud#set-environment-variables">Set environment variables</a> to launch Cloud Shell, and then set the environment variables.</li> <li>
-<p>Apply the Terraform configuration to create the user workstation configuration:</p> 
-<pre>cd ~/dev/sdv-setup/tf/user_dev_env
-terraform init
-terraform apply -auto-approve
+<p>Build a custom workstation container image from <code translate="no" dir="ltr">ubuntu:24.04</code> (or replace <code translate="no" dir="ltr">ubuntu:24.04</code> with your organization's approved Ubuntu 24.04 base image). Because Cloud Workstations persists only <code translate="no" dir="ltr">/home</code> across stops and snapshots, bake the Ubuntu AOSP build packages, <code translate="no" dir="ltr">repo</code>, <code translate="no" dir="ltr">openssh-server</code>, and the Cuttlefish host packages (<code translate="no" dir="ltr">cuttlefish-base</code> and <code translate="no" dir="ltr">cuttlefish-user</code>, built from source below) directly into the container image, and configure a startup entrypoint that creates the <code translate="no" dir="ltr">user</code> account (UID <code translate="no" dir="ltr">1000</code> in groups <code translate="no" dir="ltr">sudo,users,kvm,cvdnetwork,render</code>), starts the Cuttlefish host services, and runs <code translate="no" dir="ltr">sshd</code> on port <code translate="no" dir="ltr">22</code>. To also add a browser remote desktop on port <code translate="no" dir="ltr">80</code>, Android Studio for Platform, or CARLA helper scripts, see <code translate="no" dir="ltr">docker/</code> in <a href="https://github.com/google/aaos-sdv-demos"><code translate="no" dir="ltr">aaos-sdv-demos</code></a>, <a href="../../../../devices/cuttlefish/get-started">Get started</a>, and <a href="https://docs.cloud.google.com/workstations/docs/customize-container-images">Customize container images</a>:</p> 
+<pre>mkdir -p ~/sdv-ws-image
+
+cat &lt;&lt; 'EOF' &gt; ~/sdv-ws-image/workstation-entrypoint.sh
+#!/bin/bash
+set -euo pipefail
+userdel "$(id -nu 1000 2&gt;/dev/null)" 2&gt;/dev/null || true
+for grp in kvm cvdnetwork render; do
+  getent group "${grp}" &gt;/dev/null || groupadd -f "${grp}"
+done
+useradd -m user -u 1000 -G sudo,users,kvm,cvdnetwork,render --shell /bin/bash
+passwd -d user &gt;/dev/null
+echo "%sudo ALL=NOPASSWD: ALL" &gt; /etc/sudoers.d/workstation-user
+/etc/init.d/cuttlefish-host-resources start || true
+/etc/init.d/cuttlefish-operator start || true
+ssh-keygen -A
+mkdir -p /run/sshd
+exec /usr/sbin/sshd -D -e
+EOF
+
+cat &lt;&lt; 'EOF' &gt; ~/sdv-ws-image/Dockerfile
+FROM ubuntu:24.04
+RUN export DEBIAN_FRONTEND=noninteractive &amp;&amp; \
+    apt-get update &amp;&amp; \
+    apt-get install -y --no-install-recommends \
+      bc bison build-essential ca-certificates config-package-dev curl \
+      debhelper-compat devscripts equivs flex fontconfig git-core gnupg \
+      golang libc6-dev-i386 lib32z1-dev libelf-dev libgl1-mesa-dev \
+      libssl-dev libx11-dev libxml2-utils lzop openssh-server python3 \
+      rsync sudo unzip x11proto-core-dev xsltproc zip zlib1g-dev &amp;&amp; \
+    curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo \
+      -o /usr/local/bin/repo &amp;&amp; chmod a+rx /usr/local/bin/repo &amp;&amp; \
+    git clone --depth=1 https://github.com/google/android-cuttlefish \
+      /tmp/android-cuttlefish &amp;&amp; \
+    cd /tmp/android-cuttlefish &amp;&amp; \
+    tools/buildutils/build_packages.sh &amp;&amp; \
+    apt-get install -y --no-install-recommends \
+      ./cuttlefish-base_*_*64.deb ./cuttlefish-user_*_*64.deb &amp;&amp; \
+    rm -rf /tmp/android-cuttlefish /etc/ssh/sshd_config.d/*.conf \
+      /etc/ssh/ssh_host_* /var/lib/apt/lists/* &amp;&amp; \
+    printf '%s\n' \
+      'PasswordAuthentication yes' \
+      'PermitEmptyPasswords yes' \
+      'PubkeyAuthentication no' \
+      'Subsystem sftp /usr/lib/openssh/sftp-server' \
+      'UsePAM yes' &gt;&gt; /etc/ssh/sshd_config
+COPY workstation-entrypoint.sh /usr/local/bin/workstation-entrypoint.sh
+RUN chmod +x /usr/local/bin/workstation-entrypoint.sh
+ENTRYPOINT ["/usr/local/bin/workstation-entrypoint.sh"]
+EOF
+
+gcloud builds submit ~/sdv-ws-image \
+  --region="${REGION}" \
+  --machine-type="e2-highcpu-8" \
+  --timeout="1h" \
+  --tag="${CUSTOM_IMAGE}"
 </pre>
-</li> </ol> <h2 id="create-user-workstation">Create a user workstation</h2> <ol> <li>In the Google Cloud console, navigate to the Cloud Workstations page. Enter <code translate="no" dir="ltr">Cloud Workstations</code> into the search bar, and then click the top result.</li> <li>Click <strong>Workstations</strong> in the side panel.</li> <li>Click <strong>Create workstation</strong> in the toolbar.</li> <li>Enter an <strong>ID</strong> for the workstation, or leave the default.</li> <li>Enter a <strong>Display Name</strong> for the workstation. If you leave this blank, the <strong>ID</strong> is used.</li> <li>Select <strong>user-workstation-config</strong> as the <strong>Configuration</strong>.</li> <li>Click <strong>Create</strong>.</li> <li>In the workstation list, find the workstation you just created. Click <strong>Start</strong> under the <strong>Quick actions</strong> column.</li> <li>After the workstation starts, click <strong>Launch</strong> under the <strong>Quick actions</strong> column to start using the workstation.</li> <li>Open a file explorer to verify that the home directory contains the files from the disk snapshot.</li> </ol> <p>Your organization can now create workstations for its developers. For more information about setting up access to Cloud Workstations, see <a href="https://docs.cloud.google.com/workstations/docs/access-control">Access control with IAM</a>.</p><div class="_attribution">
+</li> <li>
+<p>Create <code translate="no" dir="ltr">sdv-cluster</code>, create a temporary staging configuration (<code translate="no" dir="ltr">sdv-staging-config</code>) that mounts a blank 1,000 GB regional <code translate="no" dir="ltr">pd-ssd</code> disk using <code translate="no" dir="ltr">--pd-disk-size=1000</code> and sets <code translate="no" dir="ltr">--idle-timeout=43200</code> so an unattended multi-hour build doesn't shut down early (omit the two <code translate="no" dir="ltr">--accelerator-*</code> flags if you don't need GPU-accelerated 3D simulation), and create the staging admin workstation (<code translate="no" dir="ltr">sdv-workstation</code>):</p> 
+<pre>gcloud workstations clusters create sdv-cluster \
+  --region="${REGION}"
+
+gcloud workstations configs create sdv-staging-config \
+  --cluster="sdv-cluster" \
+  --region="${REGION}" \
+  --replica-zones="${REPLICA_ZONES}" \
+  --machine-type="n1-standard-32" \
+  --accelerator-type="nvidia-tesla-t4" \
+  --accelerator-count=1 \
+  --enable-nested-virtualization \
+  --pool-size=0 \
+  --idle-timeout=43200 \
+  --running-timeout=43200 \
+  --service-account="sdv-ws-runner@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --container-custom-image="${CUSTOM_IMAGE}" \
+  --pd-disk-size=1000 \
+  --pd-disk-type="pd-ssd"
+
+gcloud workstations create sdv-workstation \
+  --cluster="sdv-cluster" \
+  --config="sdv-staging-config" \
+  --region="${REGION}"
+</pre>
+</li> <li>
+<p>Start and connect to <code translate="no" dir="ltr">sdv-workstation</code> over SSH (unless you added a web IDE or remote desktop on port <code translate="no" dir="ltr">80</code>, connect with <code translate="no" dir="ltr">gcloud workstations ssh</code> rather than the console <strong>Launch</strong> button):</p> 
+<pre>gcloud workstations ssh sdv-workstation \
+  --cluster="sdv-cluster" \
+  --config="sdv-staging-config" \
+  --region="${REGION}" \
+  --start-workstation
+</pre> <p>Inside the workstation SSH session, sync your organization's internal Android 17 manifest mirror or an Android 17 AOSP manifest branch into <code translate="no" dir="ltr">~/Workspace/aaos-android17</code>, and compile the dual-VM targets into separate output directories (a default AOSP checkout builds <code translate="no" dir="ltr">DriverUIStubApp</code> on <code translate="no" dir="ltr">sdv_ivi_cf_ds</code> unless you stage <code translate="no" dir="ltr">DriverUIPrebuilt</code> first; for more information, see <a href="../../display-safety/get-started#building-sdv-ivi-target-with-driverui">Build SDV IVI target with DriverUI</a>, <a href="../code-location">Code location</a>, and <a href="../build">Download, build, and run</a>):</p> 
+<pre>mkdir -p ~/Workspace/aaos-android17 &amp;&amp; cd ~/Workspace/aaos-android17
+repo init -u https://android.googlesource.com/platform/manifest \
+  -b android-latest-release -c --depth=1
+repo sync -c -j16 --no-tags
+
+source build/envsetup.sh
+lunch sdv_media_har_cf-aosp_current-userdebug
+m
+
+export OUT_DIR=out-ivi
+source build/envsetup.sh
+lunch sdv_ivi_cf_ds-aosp_current-userdebug
+m
+
+rm -f ~/.gitcookies ~/.git-credentials ~/.netrc \
+  ~/.bash_history ~/.zsh_history
+</pre> <p>Inspect <code translate="no" dir="ltr">~/.gitconfig</code>, <code translate="no" dir="ltr">~/.ssh/</code>, <code translate="no" dir="ltr">~/.config/gcloud/</code>, <code translate="no" dir="ltr">~/.config/gh/</code>, and <code translate="no" dir="ltr">~/.android/adbkey*</code> to remove any personal keys or tokens, and clear your active shell's in-memory history before exiting the SSH session so it isn't flushed back to <code translate="no" dir="ltr">~/.bash_history</code>.</p>
+</li> <li>
+<p>In Cloud Shell, re-export your environment variables if your session reconnected, stop <code translate="no" dir="ltr">sdv-workstation</code> so file system writes flush cleanly, and capture <code translate="no" dir="ltr">aaos-sdv-dev-snapshot</code> from its 1,000 GB regional persistent disk:</p> 
+<pre>export PROJECT_ID=YOUR_GCP_PROJECT_ID
+export REGION=us-central1
+export REPLICA_ZONES=us-central1-a,us-central1-b
+export CUSTOM_IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/sdv-images/sdv-workstation:latest"
+
+gcloud config set project "${PROJECT_ID}"
+gcloud workstations stop sdv-workstation \
+  --cluster="sdv-cluster" \
+  --config="sdv-staging-config" \
+  --region="${REGION}"
+
+STAGE_DISK="$(gcloud compute disks list \
+  --filter="labels.workstation_id=sdv-workstation" \
+  --regions="${REGION}" \
+  --format="value(name)")"
+
+gcloud compute snapshots create aaos-sdv-dev-snapshot \
+  --source-disk="${STAGE_DISK}" \
+  --source-disk-region="${REGION}" \
+  --storage-location="${REGION}"
+</pre>
+</li> <li>
+<p>Create the team configuration (<code translate="no" dir="ltr">user-workstation-config</code>) using your custom image and <code translate="no" dir="ltr">aaos-sdv-dev-snapshot</code> (omitting the two <code translate="no" dir="ltr">--accelerator-*</code> flags if you omitted them in <code translate="no" dir="ltr">sdv-staging-config</code>), delete the temporary staging workstation and configuration, and create developer workstations:</p> 
+<pre>gcloud workstations configs create user-workstation-config \
+  --cluster="sdv-cluster" \
+  --region="${REGION}" \
+  --replica-zones="${REPLICA_ZONES}" \
+  --machine-type="n1-standard-32" \
+  --accelerator-type="nvidia-tesla-t4" \
+  --accelerator-count=1 \
+  --enable-nested-virtualization \
+  --pool-size=0 \
+  --idle-timeout=7200 \
+  --running-timeout=43200 \
+  --service-account="sdv-ws-runner@${PROJECT_ID}.iam.gserviceaccount.com" \
+  --container-custom-image="${CUSTOM_IMAGE}" \
+  --pd-disk-type="pd-ssd" \
+  --pd-source-snapshot="projects/${PROJECT_ID}/global/snapshots/aaos-sdv-dev-snapshot"
+
+gcloud workstations delete sdv-workstation \
+  --cluster="sdv-cluster" \
+  --config="sdv-staging-config" \
+  --region="${REGION}" \
+  --quiet
+
+gcloud workstations configs delete sdv-staging-config \
+  --cluster="sdv-cluster" \
+  --region="${REGION}" \
+  --quiet
+</pre> <p>To onboard each developer in <code translate="no" dir="ltr">${REGION}</code>, create a workstation from <code translate="no" dir="ltr">user-workstation-config</code> (<code translate="no" dir="ltr">gcloud workstations create "${DEV_WORKSTATION}"
+--cluster="sdv-cluster" --config="user-workstation-config"
+--region="${REGION}"</code>), grant project-level <code translate="no" dir="ltr">roles/workstations.operationViewer</code> to the developer, and grant <code translate="no" dir="ltr">roles/workstations.user</code> on that workstation under <strong>Cloud Workstations &gt; Workstations &gt; More &gt; Add users</strong> in the Google Cloud console. Developers connect over SSH and tunnel port <code translate="no" dir="ltr">8443</code> to view the Cuttlefish WebRTC displays at <code translate="no" dir="ltr">https://localhost:8443</code> (instead of running the <code translate="no" dir="ltr">aaos-sdv-demos</code> desktop wrapper scripts from <a href="cloud">Cloud development</a>):</p> 
+<pre># On the developer's machine (forwards Cuttlefish WebRTC port 8443):
+gcloud workstations ssh "${DEV_WORKSTATION}" \
+  --cluster="sdv-cluster" \
+  --config="user-workstation-config" \
+  --region="${REGION}" \
+  --start-workstation \
+  --ssh-flag="-L 8443:localhost:8443"
+
+# Inside workstation Terminal 1 (SDV Media + HAR, serial 0.0.0.0:6520):
+cd ~/Workspace/aaos-android17 &amp;&amp; source build/envsetup.sh
+lunch sdv_media_har_cf-aosp_current-userdebug
+cvd create --extra_bootconfig_args="androidboot.sdv.boot_mode=unlocked androidboot.sdv.instance_name=instance1 androidboot.virt.address=3"
+
+# Inside workstation Terminal 2 (SDV IVI + Display Safety, serial 0.0.0.0:6521):
+cd ~/Workspace/aaos-android17 &amp;&amp; export OUT_DIR=out-ivi &amp;&amp; source build/envsetup.sh
+lunch sdv_ivi_cf_ds-aosp_current-userdebug
+cvd create --extra_bootconfig_args="androidboot.sdv.boot_mode=unlocked androidboot.sdv.instance_name=instance2 androidboot.virt.address=4" \
+  --display1=width=1920,height=720
+</pre> <p>When retiring a from-scratch deployment, also delete the <code translate="no" dir="ltr">sdv-images</code> Artifact Registry repository (<code translate="no" dir="ltr">gcloud artifacts repositories delete
+sdv-images --location="${REGION}" --quiet</code>) and any <code translate="no" dir="ltr">${PROJECT_ID}_cloudbuild</code> Cloud Storage bucket alongside the resources in <a href="cloud#cleanup">Stop or delete resources</a>.</p>
+</li> </ol><div class="_attribution">
   <p class="_attribution-p">
     &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
     <a href="https://source.android.com/docs/automotive/sdv/getting-started/development-environment/organization-setup" class="_attribution-link">https://source.android.com/docs/automotive/sdv/getting-started/development-environment/organization-setup</a>

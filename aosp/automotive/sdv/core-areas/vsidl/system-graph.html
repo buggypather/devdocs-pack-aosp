@@ -1,0 +1,188 @@
+<h1>Define the system graph</h1>  <p>Android 17 QPR2 introduces the VSIDL system graph, which lets you declaratively define the deployment topology, lifecycle orchestration, health and quality of service (QoS) monitoring, APEX packaging, and communication authorization policies of a software-defined vehicle (SDV) directly in <code translate="no" dir="ltr">.vsidl</code> files. By centralizing the system definition in your catalog, <code translate="no" dir="ltr">vsidlc</code> validates system-wide architectural rules at compile time and automatically generates the required Soong build targets and runtime configuration files.</p> <p><code translate="no" dir="ltr">vsidlc</code> runs system graph and APEX generation automatically whenever your catalog contains at least one <code translate="no" dir="ltr">apex</code> or <code translate="no" dir="ltr">host</code> block, or when you pass the <code translate="no" dir="ltr">--apex</code> flag on the command line.</p> <h2 id="apex">Define APEX build rules</h2> <p>The <code translate="no" dir="ltr">apex</code> block defines how service bundles are packaged into Android Pony EXpress (APEX) artifacts. It maps logical service bundle definitions to physical libraries and runtime configuration files.</p> <p>The following example defines an <code translate="no" dir="ltr">apex</code> block and a <code translate="no" dir="ltr">service_bundle_manifest</code> entry:</p> 
+<pre>package: "com.android.sdv.example"
+
+apex {
+  name: "tire_apex"
+
+  service_bundle_manifest {
+    name: "TireAnalytics"
+    service_bundle: "TireAnalytics"
+    version_name: "2.7.0-beta"
+    version_number: 2
+    log_tag: "ta-bundle"
+    metadata {
+      key: "domain"
+      value: "chassis"
+    }
+  }
+}
+</pre> <p>This block serves as the source of truth for generating APEX build rules and metadata, including <code translate="no" dir="ltr">Android.bp</code>, <code translate="no" dir="ltr">apex_manifest.json</code>, <code translate="no" dir="ltr">sdv_service_bundles_manifest.textproto</code>, <code translate="no" dir="ltr">file_contexts</code>, and signing keys.</p> <h3 id="apex-naming">APEX naming and defaults</h3> <p>When you define an <code translate="no" dir="ltr">apex</code> block, <code translate="no" dir="ltr">vsidlc</code> resolves names and defaults as follows:</p> <ul> <li>
+<strong>APEX name (<code translate="no" dir="ltr">name</code>):</strong> <ul> <li>If you omit <code translate="no" dir="ltr">name</code> in the <code translate="no" dir="ltr">apex</code> block, <code translate="no" dir="ltr">vsidlc</code> uses the file's <code translate="no" dir="ltr">package</code> name (for example, <code translate="no" dir="ltr">com.android.sdv.example</code>) as the fully qualified APEX name and writes generated files to <code translate="no" dir="ltr">generated/apex/&lt;package&gt;/</code>.</li> <li>If you specify <code translate="no" dir="ltr">name</code> (for example, <code translate="no" dir="ltr">name: "tire_apex"</code>), <code translate="no" dir="ltr">vsidlc</code> scopes the name under the file's <code translate="no" dir="ltr">package</code> name to form the fully qualified APEX name <code translate="no" dir="ltr">&lt;package&gt;.&lt;name&gt;</code> (for example, <code translate="no" dir="ltr">com.android.sdv.example.tire_apex</code>) and writes generated files to <code translate="no" dir="ltr">generated/apex/&lt;package&gt;.&lt;name&gt;/</code>.</li> <li>If you run <code translate="no" dir="ltr">vsidlc --apex</code> or define a <code translate="no" dir="ltr">host</code> block without defining any <code translate="no" dir="ltr">apex</code> blocks in your catalog, <code translate="no" dir="ltr">vsidlc</code> synthesizes a single default APEX named after the first service bundle's <code translate="no" dir="ltr">package</code> name that packages all service bundles in the catalog.</li> </ul>
+</li> <li>
+<strong>Service bundle manifest (<code translate="no" dir="ltr">service_bundle_manifest</code>):</strong> <ul> <li>
+<code translate="no" dir="ltr">service_bundle</code> (required): References a <code translate="no" dir="ltr">service_bundle</code> definition in the catalog by unqualified name, relative path, or fully qualified name.</li> <li>
+<code translate="no" dir="ltr">name</code> (optional): Identifies the manifest entry. If omitted, <code translate="no" dir="ltr">vsidlc</code> defaults <code translate="no" dir="ltr">name</code> to the unqualified name of the referenced <code translate="no" dir="ltr">service_bundle</code>.</li> <li>
+<code translate="no" dir="ltr">version_number</code> and <code translate="no" dir="ltr">version_name</code> (optional): Default to <code translate="no" dir="ltr">0</code> and <code translate="no" dir="ltr">"0.1 Alpha"</code> when omitted.</li> <li>
+<code translate="no" dir="ltr">log_tag</code> (optional): Sets the logcat tag in <code translate="no" dir="ltr">sdv_service_bundles_manifest.textproto</code>.</li> <li>
+<code translate="no" dir="ltr">native_library</code> and <code translate="no" dir="ltr">native_library_path</code> (optional): Mutually exclusive fields that configure the shared library for the service bundle. By default, <code translate="no" dir="ltr">native_library</code> is set to <code translate="no" dir="ltr">libsdv_lm_&lt;snake_case_service_bundle_fqn&gt;</code> and <code translate="no" dir="ltr">native_library_path</code> is set to <code translate="no" dir="ltr">lib64/&lt;native_library&gt;.so</code>.</li> <li>
+<code translate="no" dir="ltr">metadata</code> (optional): Attaches custom <code translate="no" dir="ltr">key</code> and <code translate="no" dir="ltr">value</code> pairs to the service bundle manifest.</li> </ul>
+</li> </ul> <h3 id="override-configs">Override generated configurations</h3> <p>By default, <code translate="no" dir="ltr">vsidlc</code> generates runtime configuration files for each service bundle in an APEX. You can override any generated file or change its install location in the APEX by specifying a resource block with <code translate="no" dir="ltr">src</code> and <code translate="no" dir="ltr">dst</code> fields inside <code translate="no" dir="ltr">service_bundle_manifest</code>:</p> <ul> <li>
+<code translate="no" dir="ltr">src</code>: Path to a custom configuration file, relative to your catalog directory (<code translate="no" dir="ltr">--catalog-path</code>). When <code translate="no" dir="ltr">src</code> is set, <code translate="no" dir="ltr">vsidlc</code> validates the file and copies it into the APEX instead of generating the configuration automatically.</li> <li>
+<code translate="no" dir="ltr">dst</code>: Destination path inside the APEX. Every <code translate="no" dir="ltr">dst</code> path must start with <code translate="no" dir="ltr">etc/</code> and must be unique within the <code translate="no" dir="ltr">apex</code> block.</li> </ul> <p>A <code translate="no" dir="ltr">service_bundle_manifest</code> supports two categories of resource blocks:</p> <ul> <li>
+<strong>Automatically generated resources:</strong> <code translate="no" dir="ltr">vsidlc</code> generates these files by default unless you override them with <code translate="no" dir="ltr">src</code>: <ul> <li>
+<code translate="no" dir="ltr">orchestration</code>: Lifecycle configuration (default <code translate="no" dir="ltr">dst</code>: <code translate="no" dir="ltr">etc/&lt;BundleName&gt;/orchestrator.textproto</code>).</li> <li>
+<code translate="no" dir="ltr">authz</code>: Communication authorization policy (default <code translate="no" dir="ltr">dst</code>: <code translate="no" dir="ltr">etc/&lt;BundleName&gt;/permissions.textproto</code>).</li> <li>
+<code translate="no" dir="ltr">health</code>: Health and QoS monitoring configuration, generated when an instance configures <code translate="no" dir="ltr">health</code> or <code translate="no" dir="ltr">qos</code> (default <code translate="no" dir="ltr">dst</code>: <code translate="no" dir="ltr">etc/&lt;BundleName&gt;/health.textproto</code>).</li> <li>
+<code translate="no" dir="ltr">diagnostics</code>: Diagnostics configuration, generated when the service bundle declares <code translate="no" dir="ltr">diagnostics_declaration</code> (default <code translate="no" dir="ltr">dst</code>: <code translate="no" dir="ltr">etc/&lt;BundleName&gt;/diagnostics-config.binpb</code>).</li> <li>
+<code translate="no" dir="ltr">someip</code>: SOME/IP mapping configuration, generated when the catalog or its dependencies contain SOME/IP mappings (default <code translate="no" dir="ltr">dst</code>: <code translate="no" dir="ltr">etc/&lt;BundleName&gt;/someip-config.binpb</code>).</li> <li>
+<code translate="no" dir="ltr">vsidl_schema</code>: Binary VSIDL reflection descriptor, generated when the service bundle declares publishers, subscribers, servers, or clients (default <code translate="no" dir="ltr">dst</code>: <code translate="no" dir="ltr">etc/&lt;BundleName&gt;/vsidl-config.binpb</code>).</li> </ul>
+</li> <li>
+<strong>Manual-only resources:</strong> <code translate="no" dir="ltr">vsidlc</code> includes these configurations in the APEX only when you specify a <code translate="no" dir="ltr">src</code> file: <ul> <li>
+<code translate="no" dir="ltr">concal</code>: Configuration and calibration settings (default <code translate="no" dir="ltr">dst</code> when <code translate="no" dir="ltr">src</code> is provided: <code translate="no" dir="ltr">etc/&lt;BundleName&gt;/&lt;src_filename&gt;</code>).</li> <li>
+<code translate="no" dir="ltr">preferences</code>: User preferences settings (default <code translate="no" dir="ltr">dst</code> when <code translate="no" dir="ltr">src</code> is provided: <code translate="no" dir="ltr">etc/&lt;BundleName&gt;/&lt;src_filename&gt;</code>).</li> <li>
+<code translate="no" dir="ltr">scheduling</code>: Quality of service scheduling configuration (default <code translate="no" dir="ltr">dst</code> when <code translate="no" dir="ltr">src</code> is provided: <code translate="no" dir="ltr">etc/&lt;BundleName&gt;/&lt;src_filename&gt;</code>).</li> </ul>
+</li> </ul> <p>The following example overrides the generated authorization policy with a custom file from the catalog and includes a manual <code translate="no" dir="ltr">concal</code> configuration:</p> 
+<pre>apex {
+  service_bundle_manifest {
+    service_bundle: "TireAnalytics"
+
+    authz {
+      src: "overrides/custom_permissions.textproto"
+      dst: "etc/TireAnalytics/permissions.textproto"
+    }
+
+    concal {
+      src: "configs/tire_concal.binpb"
+    }
+  }
+}
+</pre> <h2 id="topology">Define the system topology</h2> <p>The <code translate="no" dir="ltr">host</code> and <code translate="no" dir="ltr">vm</code> blocks define the runtime deployment topology. They specify how service bundle manifests are instantiated and distributed across hosts and virtual machines (VMs).</p> <p>The following example defines a host with one VM and three service bundle instances:</p> 
+<pre>host {
+  name: "TireMonitoringSystem"
+
+  vm {
+    name: "ZoneController"
+
+    instance {
+      name: "instance-main"
+      service_bundle_manifest: "TireAnalytics"
+    }
+
+    instance {
+      name: "instance-front"
+      name: "instance-rear"
+      service_bundle_manifest: "TireSensor"
+    }
+  }
+}
+</pre> <p>When defining your system topology, keep the following rules in mind:</p> <ul> <li>
+<strong>Unique <code translate="no" dir="ltr">host</code> and <code translate="no" dir="ltr">vm</code> blocks:</strong> Each <code translate="no" dir="ltr">host</code> must have a globally unique <code translate="no" dir="ltr">name</code> across the catalog, and each <code translate="no" dir="ltr">vm</code> must have a unique <code translate="no" dir="ltr">name</code> within its <code translate="no" dir="ltr">host</code>. Separate <code translate="no" dir="ltr">host</code> or <code translate="no" dir="ltr">vm</code> blocks aren't merged.</li> <li>
+<strong>Service bundle instances (<code translate="no" dir="ltr">instance</code> or <code translate="no" dir="ltr">service_bundle_instance</code>):</strong> Inside a <code translate="no" dir="ltr">vm</code> block, you can declare instances using either the <code translate="no" dir="ltr">instance</code> keyword or the <code translate="no" dir="ltr">service_bundle_instance</code> keyword.</li> <li>
+<strong>Multiple instance names per block:</strong> A single <code translate="no" dir="ltr">instance</code> block can specify multiple <code translate="no" dir="ltr">name</code> fields. All instances listed in the same block instantiate the same <code translate="no" dir="ltr">service_bundle_manifest</code> and share the block's <code translate="no" dir="ltr">group</code>, <code translate="no" dir="ltr">orchestration</code>, <code translate="no" dir="ltr">health</code>, and <code translate="no" dir="ltr">qos</code> configurations.</li> <li>
+<strong>Instance naming format:</strong> Every instance <code translate="no" dir="ltr">name</code> must use lowercase dash case (start with a lowercase letter, contain only lowercase letters, digits, and hyphens, and avoid consecutive or trailing hyphens) and must be unique per combination of VM, APEX, and service bundle.</li> </ul> <h2 id="orchestration">Configure orchestration</h2> <p>You can configure the lifecycle behavior of service bundle instances using <code translate="no" dir="ltr">orchestration</code> blocks at both the VM level and the instance level.</p> <p>If you don't define any <code translate="no" dir="ltr">host</code> or <code translate="no" dir="ltr">vm</code> blocks in your catalog, <code translate="no" dir="ltr">vsidlc</code> synthesizes a default VM (named after the last segment of the APEX's <code translate="no" dir="ltr">package</code> name) and default orchestration configuration. In this default configuration, each service bundle has a single instance named <code translate="no" dir="ltr">instance</code> in an auto-start group (<code translate="no" dir="ltr">vm_&lt;snake_case_vm_name&gt;_auto_start</code>, a subgroup of <code translate="no" dir="ltr">auto_start</code>) that is created during suspend-to-RAM states (<code translate="no" dir="ltr">SUSPEND_TO_RAM_ENTER || WAIT_FOR_FINISH || SUSPEND_TO_RAM_POST_FINISH</code>) and started during active power states (<code translate="no" dir="ltr">ON || POWER_OFF_EXIT || SUSPEND_TO_RAM_EXIT</code>). When at least one <code translate="no" dir="ltr">vm</code> block is defined in your catalog, <code translate="no" dir="ltr">vsidlc</code> generates <code translate="no" dir="ltr">orchestrator.textproto</code> only for service bundles that have a declared <code translate="no" dir="ltr">instance</code> in a <code translate="no" dir="ltr">vm</code>, though any defined <code translate="no" dir="ltr">vm</code> that omits <code translate="no" dir="ltr">group</code> or <code translate="no" dir="ltr">state</code> blocks still receives the default <code translate="no" dir="ltr">auto_start</code> group mapping and power state transitions.</p> <h3 id="orchestration-conditions">Condition expressions and state precedence</h3> <p>Orchestration <code translate="no" dir="ltr">state</code> blocks use boolean <code translate="no" dir="ltr">condition</code> expressions to trigger <code translate="no" dir="ltr">create</code>, <code translate="no" dir="ltr">start</code>, and <code translate="no" dir="ltr">destroy</code> lifecycle actions:</p> <ul> <li>
+<strong>Boolean operators:</strong> Conditions support logical NOT (<code translate="no" dir="ltr">!</code>), logical AND (<code translate="no" dir="ltr">&amp;&amp;</code>), logical OR (<code translate="no" dir="ltr">||</code>), and parentheses (<code translate="no" dir="ltr">(</code> and <code translate="no" dir="ltr">)</code>). When generating <code translate="no" dir="ltr">.textproto</code> files, <code translate="no" dir="ltr">vsidlc</code> parses the boolean expression and writes structured <code translate="no" dir="ltr">and</code>, <code translate="no" dir="ltr">or</code>, <code translate="no" dir="ltr">not</code>, <code translate="no" dir="ltr">power_state</code>, and <code translate="no" dir="ltr">vehicle_state</code> protobuf fields.</li> <li>
+<strong>Power states (<code translate="no" dir="ltr">PowerStateReport</code>):</strong> Conditions can reference standard Vehicle Power Mode (VPM) power states: <code translate="no" dir="ltr">POWER_OFF_EXIT</code>, <code translate="no" dir="ltr">SUSPEND_TO_RAM_EXIT</code>, <code translate="no" dir="ltr">SUSPEND_TO_DISK_EXIT</code>, <code translate="no" dir="ltr">ON</code>, <code translate="no" dir="ltr">POWER_OFF_ENTER</code>, <code translate="no" dir="ltr">SUSPEND_TO_RAM_ENTER</code>, <code translate="no" dir="ltr">SUSPEND_TO_DISK_ENTER</code>, <code translate="no" dir="ltr">WAIT_FOR_FINISH</code>, <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code>, <code translate="no" dir="ltr">POWER_OFF_POST_FINISH</code>, <code translate="no" dir="ltr">SUSPEND_TO_RAM_POST_FINISH</code>, and <code translate="no" dir="ltr">SUSPEND_TO_DISK_POST_FINISH</code>.</li> <li>
+<strong>Vehicle states (<code translate="no" dir="ltr">VpmVehicleState</code>):</strong> Conditions can reference standard VPM vehicle states: <code translate="no" dir="ltr">LOW_POWER</code>, <code translate="no" dir="ltr">SOFTWARE_UPDATE</code>, <code translate="no" dir="ltr">PARK</code>, <code translate="no" dir="ltr">LIFE_ON_BOARD</code>, <code translate="no" dir="ltr">VEHICLE_ON</code>, and <code translate="no" dir="ltr">TRACTION_ON</code>.</li> <li>
+<strong>Action precedence:</strong> If multiple conditions evaluate to true at the same time for a group or instance, <code translate="no" dir="ltr">destroy</code> takes highest precedence, followed by <code translate="no" dir="ltr">start</code>, and then <code translate="no" dir="ltr">create</code>.</li> </ul> <aside class="caution"><strong>Caution:</strong><span> Don't use VSIDL to configure custom modes. To configure custom modes, provide a custom textproto file (with the extension <code translate="no" dir="ltr">.textproto</code>) using the <code translate="no" dir="ltr">orchestration</code> resource block in <code translate="no" dir="ltr">service_bundle_manifest</code>.</span></aside> <h3 id="vm-orchestration">Configure VM-level orchestration</h3> <p>At the VM level, the <code translate="no" dir="ltr">orchestration</code> block organizes instances into groups (including hierarchical subgroups using <code translate="no" dir="ltr">subgroup_of</code>) and defines group-level state transitions in <code translate="no" dir="ltr">generated/vm/&lt;snake_case_vm_name&gt;/vm_&lt;snake_case_vm_name&gt;_orch_config.textproto</code>.</p> <p>The following example configures a parent group, a subgroup, and group state transitions for a VM:</p> 
+<pre>vm {
+  name: "ZoneController"
+
+  orchestration {
+    group {
+      name: "auto_start"
+    }
+    group {
+      name: "driving_services"
+      subgroup_of: "auto_start"
+    }
+    state {
+      condition: "ON || POWER_OFF_EXIT || SUSPEND_TO_RAM_EXIT"
+      groups_states {
+        start: "auto_start"
+      }
+    }
+    state {
+      condition: "SUSPEND_TO_RAM_ENTER || WAIT_FOR_FINISH || SUSPEND_TO_RAM_POST_FINISH"
+      groups_states {
+        create: "auto_start"
+      }
+    }
+  }
+
+  instance {
+    name: "instance1"
+    service_bundle_manifest: "TireAnalytics"
+    group: "driving_services"
+  }
+}
+</pre> <h3 id="instance-orchestration">Configure instance-level orchestration</h3> <p>At the instance level, the <code translate="no" dir="ltr">orchestration</code> block configures instance-specific lifecycle transitions and the maximum number of restart <code translate="no" dir="ltr">retries</code> (must be <code translate="no" dir="ltr">0</code> or greater; defaults to the value of the sysprop <code translate="no" dir="ltr">ro.boot.sdv.orchestrator.recovery.max_retries</code> or <code translate="no" dir="ltr">0</code> if not defined). <code translate="no" dir="ltr">vsidlc</code> writes these settings to the service bundle's <code translate="no" dir="ltr">orchestrator.textproto</code> file.</p> <p>The following example configures retries and instance-level state transitions:</p> 
+<pre>instance {
+  name: "instance1"
+  service_bundle_manifest: "TireAnalytics"
+  group: "auto_start"
+
+  orchestration {
+    retries: 2
+    state {
+      condition: "LOW_POWER"
+      instances_states {
+        destroy: "instance1"
+      }
+    }
+  }
+}
+</pre>
+<aside class="caution"><strong>Caution:</strong><span> When a <code translate="no" dir="ltr">vm</code> block declares multiple <code translate="no" dir="ltr">instance</code> blocks for the same service bundle, <code translate="no" dir="ltr">vsidlc</code> only reads <code translate="no" dir="ltr">retries</code> from the first <code translate="no" dir="ltr">instance</code> block for that service bundle and applies that <code translate="no" dir="ltr">retries</code> value to all instances of the bundle in the VM.</span></aside> <p>For more information about orchestration concepts, see <a href="../orchestrator">Configure the Orchestrator</a>.</p> <h2 id="health">Configure health monitoring and QoS</h2> <p>You can configure periodic heartbeat monitoring (<code translate="no" dir="ltr">health</code>) and topic-level quality of service monitoring (<code translate="no" dir="ltr">qos</code>) directly on service bundle instances. When at least one instance of a service bundle includes a <code translate="no" dir="ltr">health</code> or <code translate="no" dir="ltr">qos</code> block, <code translate="no" dir="ltr">vsidlc</code> generates a <code translate="no" dir="ltr">health.textproto</code> configuration file for that bundle.</p> <p>The following example configures both heartbeat monitoring and QoS latency and period thresholds on an instance:</p> 
+<pre>instance {
+  name: "instance1"
+  service_bundle_manifest: "TireAnalytics"
+  group: "auto_start"
+
+  health {
+    initial_delay_ms: 20
+    period_ms: 200
+    num_periods: 4
+    task_duration_ms: 500
+  }
+
+  qos {
+    topic: "pressure"
+    config {
+      qos_period_threshold_ms: 100
+      qos_latency_threshold_ms: 50
+    }
+  }
+}
+</pre> <p>When configuring health and QoS monitoring, ensure your service bundle satisfies the following requirements:</p> <ul> <li>
+<strong>Heartbeat publisher (<code translate="no" dir="ltr">health</code>):</strong> If an instance defines a <code translate="no" dir="ltr">health</code> block, its <code translate="no" dir="ltr">service_bundle</code> must declare a <code translate="no" dir="ltr">publisher</code> for the <code translate="no" dir="ltr">com.android.sdv.health.ServiceHeartbeat</code> message. Both <code translate="no" dir="ltr">period_ms</code> and <code translate="no" dir="ltr">num_periods</code> must be greater than <code translate="no" dir="ltr">0</code>.</li> <li>
+<strong>Monitored topic publisher (<code translate="no" dir="ltr">qos</code>):</strong> Each <code translate="no" dir="ltr">qos</code> block must reference a <code translate="no" dir="ltr">topic</code> that the service bundle instance publishes QoS heartbeats on, and its <code translate="no" dir="ltr">config</code> block must specify at least one threshold (<code translate="no" dir="ltr">qos_period_threshold_ms</code> or <code translate="no" dir="ltr">qos_latency_threshold_ms</code>).</li> </ul> <p>For more information about runtime monitoring, see <a href="../health-monitor">Health monitoring</a> and <a href="../scheduling">Quality of service scheduling</a>.</p> <h2 id="security">Generate authorization policies</h2> <p>For each service bundle in an APEX (unless overridden with a custom <code translate="no" dir="ltr">authz</code> <code translate="no" dir="ltr">src</code> file), <code translate="no" dir="ltr">vsidlc</code> automatically generates a <code translate="no" dir="ltr">permissions.textproto</code> communication authorization policy (<code translate="no" dir="ltr">AuthzPolicy</code>) in <code translate="no" dir="ltr">generated/apex/&lt;fully_qualified_apex_name&gt;/&lt;service_bundle_name&gt;/permissions.textproto</code> following the principle of least privilege:</p> <ul> <li>
+<strong>Publishers (<code translate="no" dir="ltr">publisher</code>):</strong> Grants permission to publish each declared <code translate="no" dir="ltr">message</code> on its configured <code translate="no" dir="ltr">topic</code> list.</li> <li>
+<strong>Subscribers (<code translate="no" dir="ltr">subscriber</code>):</strong> Grants permission to subscribe to each declared <code translate="no" dir="ltr">message</code> on its configured <code translate="no" dir="ltr">topic</code> list.</li> <li>
+<strong>RPC servers (<code translate="no" dir="ltr">server</code>):</strong> Grants permission to offer each declared RPC <code translate="no" dir="ltr">service</code> on its configured <code translate="no" dir="ltr">channel</code>.</li> <li>
+<strong>RPC clients (<code translate="no" dir="ltr">client</code>):</strong> Grants permission to call each declared RPC <code translate="no" dir="ltr">service</code> on its configured <code translate="no" dir="ltr">channel</code>.</li> </ul> <p>Generated <code translate="no" dir="ltr">permissions.textproto</code> files never set <code translate="no" dir="ltr">allow_all_topics: true</code> or <code translate="no" dir="ltr">allow_all_channels: true</code>. For more information about manually authoring authorization policies (such as custom <code translate="no" dir="ltr">authz</code> override files), see <a href="../../workstreams/core/comms-authorization/authz-policy">Authorization policy</a>.</p> <h2 id="handwritten-code">Integrate handwritten code</h2> <p>You can integrate your service bundle business logic with the generated APEX build targets in three ways:</p> <ol> <li>
+<strong>Use the generated <code translate="no" dir="ltr">--services</code> and <code translate="no" dir="ltr">--hwc</code> scaffolding:</strong> When you run <code translate="no" dir="ltr">vsidlc</code> with <code translate="no" dir="ltr">--services</code> (and optionally <code translate="no" dir="ltr">--hwc &lt;dir&gt;</code>, which defaults to <code translate="no" dir="ltr">&lt;output_path&gt;/hwc</code>), <code translate="no" dir="ltr">vsidlc</code> generates a <code translate="no" dir="ltr">rust_defaults</code> target (<code translate="no" dir="ltr">libsdv_lm_&lt;snake_case_service_bundle_fqn&gt;@defaults</code>) and a generated skeleton library (<code translate="no" dir="ltr">libsdv_lm_&lt;snake_case_service_bundle_fqn&gt;_gen</code>) in <code translate="no" dir="ltr">generated/services/&lt;package_path&gt;/&lt;service_bundle_name&gt;/Android.bp</code>. If the handwritten code directory doesn't exist yet, <code translate="no" dir="ltr">vsidlc</code> also initializes a modifiable <code translate="no" dir="ltr">rust_ffi_shared</code> target (<code translate="no" dir="ltr">libsdv_lm_&lt;snake_case_service_bundle_fqn&gt;</code>) and <code translate="no" dir="ltr">src/main.rs</code> in <code translate="no" dir="ltr">hwc/services/&lt;package_path&gt;/&lt;service_bundle_name&gt;/</code>. Because the default <code translate="no" dir="ltr">native_library</code> in <code translate="no" dir="ltr">service_bundle_manifest</code> points to <code translate="no" dir="ltr">libsdv_lm_&lt;snake_case_service_bundle_fqn&gt;</code>, no changes to your <code translate="no" dir="ltr">.vsidl</code> file are required.</li> <li>
+<p><strong>Specify a custom Soong library target (<code translate="no" dir="ltr">native_library</code>):</strong> If you define a custom <code translate="no" dir="ltr">rust_ffi_shared</code> or <code translate="no" dir="ltr">cc_library_shared</code> module in your own <code translate="no" dir="ltr">Android.bp</code> file, set <code translate="no" dir="ltr">native_library</code> in <code translate="no" dir="ltr">service_bundle_manifest</code> to that Soong target name. <code translate="no" dir="ltr">vsidlc</code> adds the target to <code translate="no" dir="ltr">native_shared_libs</code> in the APEX's <code translate="no" dir="ltr">Android.bp</code> file and sets <code translate="no" dir="ltr">native_library_path</code> to <code translate="no" dir="ltr">lib64/&lt;native_library&gt;.so</code> in <code translate="no" dir="ltr">sdv_service_bundles_manifest.textproto</code>:</p> 
+<pre>apex {
+  service_bundle_manifest {
+    service_bundle: "TireAnalytics"
+    native_library: "libtpms_service"
+  }
+}
+</pre>
+</li> <li>
+<p><strong>Include a prebuilt library (<code translate="no" dir="ltr">prebuilt_etc</code> and <code translate="no" dir="ltr">native_library_path</code>):</strong> If you package a precompiled binary using a <code translate="no" dir="ltr">prebuilt_etc</code> module, add the module name to <code translate="no" dir="ltr">prebuilt_etc</code> in the <code translate="no" dir="ltr">apex</code> block and set <code translate="no" dir="ltr">native_library_path</code> in <code translate="no" dir="ltr">service_bundle_manifest</code> (mutually exclusive with <code translate="no" dir="ltr">native_library</code>):</p> 
+<pre>apex {
+  prebuilt_etc: "my_prebuilt_library"
+
+  service_bundle_manifest {
+    service_bundle: "TireAnalytics"
+    native_library_path: "etc/my_prebuilt_library.so"
+  }
+}
+</pre>
+</li> </ol> <h2 id="whats-next">What's next</h2> <p>After defining your system graph, see the following resources:</p> <ul> <li>To build and deploy your generated APEX packages, see <a href="create-apex">Build and deploy service bundles</a>.</li> <li>To read the formal grammar, protobuf schema, and compiler constraints for system graph elements, see the <a href="language-specification">Language specification</a>.</li> </ul><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://source.android.com/docs/automotive/sdv/core-areas/vsidl/system-graph" class="_attribution-link">https://source.android.com/docs/automotive/sdv/core-areas/vsidl/system-graph</a>
+  </p>
+</div>

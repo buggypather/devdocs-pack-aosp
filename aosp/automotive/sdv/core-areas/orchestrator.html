@@ -1,4 +1,4 @@
-<h1>Configure the Orchestrator</h1>  <p>The <em>Orchestrator</em> is a local SDV agent that runs on each virtual machine (VM) and provides a mechanism to control when service bundles should be created, started, stopped, or destroyed. This is done through an orchestration configuration, in which you define a set of rules that determine when and how actions are performed on service bundle instances. These rules are based on vehicle, power, and custom modes.</p> <p>You can configure the Orchestrator in <a href="#apex-config">configuration APEXes</a> or through <a href="#vm-config">per VM configurations</a>. This distributed configuration system lets parts of each service bundle be updated independently through the Service Bundle Registry, as illustrated here.</p> <p><img src="https://source.android.com/static/docs/automotive/sdv/images/sdv-orch-01.svg" alt="Orchestrator distributed configuration diagram" width="700" class="android-image-dark-theme-background"> </p> <p><strong>Figure 1.</strong> Orchestrator configuration diagram.</p> <p>Vehicle-independent configurations don't change depending on OEM or vehicle. The configuration remains the same on all vehicles of each OEM. Vehicle-specific configurations can differ on different vehicles by different OEMs though configuration could be the same for all vehicles made by a specific OEM.</p> <h2 id="quick-reference">Quick reference</h2> <p>The following table summarizes the Orchestrator configuration areas, runtime properties, and debugging commands covered on this page:</p> <table> <thead> <tr> <th>Capability or configuration area</th> <th>Key properties, schemas, and commands</th> <th>Section</th> </tr> </thead> <tbody> <tr> <td>Per-bundle and per-VM configuration loading</td> <td>Loads per-bundle orchestration metadata from the Service Bundle Registry and VM-wide configurations from <code translate="no" dir="ltr">persist.sdv.orchestrator_config_path</code> (initialized from <code translate="no" dir="ltr">ro.boot.sdv.orchestrator_config_path</code>).</td> <td>
+<h1>Configure the Orchestrator</h1>  <p>The <em>Orchestrator</em> is a local SDV agent that runs on each virtual machine (VM) and provides a mechanism to control when service bundles should be created, started, stopped, or destroyed. This is done through an orchestration configuration, in which you define a set of rules that determine when and how actions are performed on service bundle instances. These rules are based on vehicle, power, and custom modes.</p> <p>You can configure the Orchestrator in <a href="#apex-config">configuration APEXes</a> or through <a href="#vm-config">per VM configurations</a>. This distributed configuration system lets parts of each service bundle be updated independently through the Service Bundle Registry, as illustrated here.</p> <p><img src="https://source.android.com/static/docs/automotive/sdv/images/sdv-orch-01.svg" alt="Orchestrator distributed configuration diagram" width="700" class="android-image-dark-theme-background"> </p> <p><strong>Figure 1.</strong> Orchestrator configuration diagram.</p> <p>In Android 17 QPR2 and higher, you can define orchestration configurations directly in VSIDL files (with the extension <code translate="no" dir="ltr">.vsidl</code>) using the <a href="vsidl/system-graph#orchestration">VSIDL system graph</a> (<code translate="no" dir="ltr">host</code>, <code translate="no" dir="ltr">vm</code>, <code translate="no" dir="ltr">instance</code>, and <code translate="no" dir="ltr">orchestration</code> blocks) in addition to <code translate="no" dir="ltr">.textproto</code> files.</p> <p>Vehicle-independent configurations don't change depending on OEM or vehicle. The configuration remains the same on all vehicles of each OEM. Vehicle-specific configurations can differ on different vehicles by different OEMs though configuration could be the same for all vehicles made by a specific OEM.</p> <h2 id="quick-reference">Quick reference</h2> <p>The following table summarizes the Orchestrator configuration areas, runtime properties, and debugging commands covered on this page:</p> <table> <thead> <tr> <th>Capability or configuration area</th> <th>Key properties, schemas, and commands</th> <th>Section</th> </tr> </thead> <tbody> <tr> <td>Per-bundle and per-VM configuration loading</td> <td>Loads per-bundle orchestration metadata from the Service Bundle Registry and VM-wide configurations from <code translate="no" dir="ltr">persist.sdv.orchestrator_config_path</code> (initialized from <code translate="no" dir="ltr">ro.boot.sdv.orchestrator_config_path</code>).</td> <td>
 <a href="#apex-config">Configuration APEXes</a> and <a href="#vm-config">Per VM configuration</a>
 </td> </tr> <tr> <td>Service bundle, group, and state rules</td> <td>Configures <code translate="no" dir="ltr">ServiceBundleConfig</code> instances, <code translate="no" dir="ltr">VmConfig</code> group hierarchies, boolean <code translate="no" dir="ltr">Condition</code> expressions, and state precedence (<code translate="no" dir="ltr">destroyed</code> &gt; <code translate="no" dir="ltr">started</code> &gt; <code translate="no" dir="ltr">created</code>).</td> <td>
 <a href="#syntax">Configuration syntax</a>, <a href="#group-to-group-mapping">Group-to-group mapping</a>, and <a href="#config-states">Configuration states</a>
@@ -15,20 +15,58 @@ PRODUCT_PROPERTY_OVERRIDES += persist.sdv.orchestrator_config_path={$path_to_fil
 <pre># Add this line to an .rc file
 on {$property}
     setprop persist.sdv.orchestrator_config_path {$path_to_file}.textproto
-</pre> <h3 id="boot-vm-config">ro.boot.sdv.orchestrator_config_path</h3> <p><code translate="no" dir="ltr">ro.boot.sdv.orchestrator_config_path</code> is a boot-time read-only property used to provide an initial value for the <code translate="no" dir="ltr">persist.sdv.orchestrator_config_path</code> property. If <code translate="no" dir="ltr">persist.sdv.orchestrator_config_path</code> is empty when the system boots, the value of <code translate="no" dir="ltr">ro.boot.sdv.orchestrator_config_path</code> is copied to it. Once <code translate="no" dir="ltr">persist.sdv.orchestrator_config_path</code> has been set, it won't be overwritten by this property on subsequent boots.</p> <p>You can set <code translate="no" dir="ltr">ro.boot.sdv.orchestrator_config_path</code> using the bootconfig or the kernel cmdline.</p> <h2 id="file-format">File format</h2> <p>Define the orchestration configuration in a <code translate="no" dir="ltr">.textproto</code> format (for example, in structured text) so that new configurations can be loaded at run time.</p> <h2 id="syntax">Configuration syntax</h2> <p>This section describes the configuration syntax.</p> <h3 id="service-bundles">Service bundles</h3> <p>Each service bundle must be defined with the Service bundle configuration, which identifies the bundle within the Orchestrator and is used to handle the lifecycle of the bundle instance. The service bundle configuration defines:</p> <ul> <li><p><code translate="no" dir="ltr">InstanceToGroupMapping</code> lets you include an instance of the service bundle in a group to establish dependencies between instances of the same service bundle.</p></li> <li><p><code translate="no" dir="ltr">InstancesStates</code> defines the different states for the service bundle instance.</p></li> <li><p><code translate="no" dir="ltr">InstancesStateConfiguration</code> defines the state (from <code translate="no" dir="ltr">InstancesStates</code>) that a service bundle instance must be set to if the condition evaluates to <code translate="no" dir="ltr">true</code>.</p></li> <li><p><code translate="no" dir="ltr">ServiceBundleConfig</code> contains information about the specific service bundle and its instances. It contains, for the bundle, the respective <code translate="no" dir="ltr">InstanceToGroupMapping</code> and <code translate="no" dir="ltr">InstancesStateConfiguration</code>.</p></li> <li><p><code translate="no" dir="ltr">CustomModes</code> defines a list of custom modes the bundle is allowed to publish. <code translate="no" dir="ltr">CustomModes</code> is used to prevent an unauthorized bundle from modifying the value of a custom mode. This field is optional, as the service bundle might not publish to any custom mode. To learn more, see <a href="#custom-modes">Custom modes</a>.</p></li> </ul> <h4 id="req-config-bundle">Required bundle configuration</h4> <p>At a minimum, the bundle configuration provides these attributes:</p> 
-<pre>service_bundle_config {
+</pre> <h3 id="boot-vm-config">ro.boot.sdv.orchestrator_config_path</h3> <p><code translate="no" dir="ltr">ro.boot.sdv.orchestrator_config_path</code> is a boot-time read-only property used to provide an initial value for the <code translate="no" dir="ltr">persist.sdv.orchestrator_config_path</code> property. If <code translate="no" dir="ltr">persist.sdv.orchestrator_config_path</code> is empty when the system boots, the value of <code translate="no" dir="ltr">ro.boot.sdv.orchestrator_config_path</code> is copied to it. Once <code translate="no" dir="ltr">persist.sdv.orchestrator_config_path</code> has been set, it won't be overwritten by this property on subsequent boots.</p> <p>You can set <code translate="no" dir="ltr">ro.boot.sdv.orchestrator_config_path</code> using the bootconfig or the kernel cmdline.</p> <h2 id="file-format">File format</h2> <p>You can define orchestration configurations directly in VSIDL files (with the extension <code translate="no" dir="ltr">.vsidl</code>) using the <a href="vsidl/system-graph#orchestration">VSIDL system graph</a> or in textproto format (with the extension <code translate="no" dir="ltr">.textproto</code>) so that configurations can be loaded at run time. When you define orchestration rules in VSIDL files, <code translate="no" dir="ltr">vsidlc</code> compiles them into per-service-bundle <code translate="no" dir="ltr">orchestrator.textproto</code> files and per-VM <code translate="no" dir="ltr">vm_&lt;snake_case_vm_name&gt;_orch_config.textproto</code> files.</p> <h2 id="syntax">Configuration syntax</h2> <p>This section describes the configuration syntax.</p> <h3 id="service-bundles">Service bundles</h3> <p>Each service bundle must be defined with the Service bundle configuration, which identifies the bundle within the Orchestrator and is used to handle the lifecycle of the bundle instance. The service bundle configuration defines:</p> <ul> <li><p><code translate="no" dir="ltr">InstanceToGroupMapping</code> lets you include an instance of the service bundle in a group to establish dependencies between instances of the same service bundle.</p></li> <li><p><code translate="no" dir="ltr">InstancesStates</code> defines the different states for the service bundle instance.</p></li> <li><p><code translate="no" dir="ltr">InstancesStateConfiguration</code> defines the state (from <code translate="no" dir="ltr">InstancesStates</code>) that a service bundle instance must be set to if the condition evaluates to <code translate="no" dir="ltr">true</code>.</p></li> <li><p><code translate="no" dir="ltr">ServiceBundleConfig</code> contains information about the specific service bundle and its instances. It contains, for the bundle, the respective <code translate="no" dir="ltr">InstanceToGroupMapping</code> and <code translate="no" dir="ltr">InstancesStateConfiguration</code>.</p></li> <li><p><code translate="no" dir="ltr">CustomModes</code> defines a list of custom modes the bundle is allowed to publish. <code translate="no" dir="ltr">CustomModes</code> is used to prevent an unauthorized bundle from modifying the value of a custom mode. This field is optional, as the service bundle might not publish to any custom mode. To learn more, see <a href="#custom-modes">Custom modes</a>.</p></li> </ul> <h4 id="req-config-bundle">Required bundle configuration</h4> <p>At a minimum, the bundle configuration provides these attributes:</p> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language="">host {
+  name: "host_name"
+  vm {
+    name: "vm_name"
+    instance {
+      service_bundle_manifest: "package_name.service_bundle_name"
+      name: "instance-1"
+      name: "instance-n"
+    }
+  }
+}
+</pre>
+<aside class="note"><strong>Note:</strong><span> Unlike textproto, where the service bundle configuration is isolated from the VM configuration and VM-agnostic, VSIDL doesn't have a standalone service bundle orchestration block. You must declare service bundle instances and their orchestration settings inside a <code translate="no" dir="ltr">host { vm { ... } }</code> block (other VSIDL snippets in this section omit the outer <code translate="no" dir="ltr">host</code> and <code translate="no" dir="ltr">vm</code> blocks for brevity).</span></aside> <p>This declaration defines <code translate="no" dir="ltr">n</code> service bundle instances with the respective FQINs:</p> 
+<pre data-language="">vm_name.package_name.service_bundle_name.instance-1
+…
+vm_name.package_name.service_bundle_name.instance-n
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language="">service_bundle_config {
     package_name: "package_name"
     service_bundle_name: "service_bundle_name"
 
     instance: "instance_1"
     instance: "instance_n"
 }
-</pre> <p>This declaration defines <code translate="no" dir="ltr">n</code> service bundle instances with the respective FQINs:</p> 
-<pre>vm_name.package_name.service_bundle_name.instance_1
+</pre> <p>This declaration defines <code translate="no" dir="ltr">n</code> service bundle instances with the respective fully qualified instance names (FQINs):</p> 
+<pre data-language="">vm_name.package_name.service_bundle_name.instance_1
 …
 vm_name.package_name.service_bundle_name.instance_n
-</pre> <p>The VM name isn't explicitly declared in the configuration. Since the configuration is defined per VM, the VM name is always the name of the VM to which the configuration file is deployed and is already known to the orchestration agent.</p> <aside class="note"><strong>Note:</strong><span> The service bundle instance is a run time instance of a service bundle library, which maps to a Linux process in the Lifecycle Manager agent. To learn more, see <a href="../workstreams/core/service-bundle-development">Service Bundle Development</a>.</span></aside> <h4 id="config-instances">Configure instances</h4> <p>Declaring service bundle instances has no effect. To be executed by the Orchestrator, instances must be configured. For example, the Orchestrator must be informed of which conditions (or state of the VM or vehicle) an instance should run. To configure instances, configuration states should be defined through:</p> <ul> <li><p><code translate="no" dir="ltr">condition</code> is an expression on the VM or vehicle state that should be evaluated.</p></li> <li><p><code translate="no" dir="ltr">instances_states</code> is a set of states per instance that should be applied if the condition evaluates to <code translate="no" dir="ltr">true</code>.</p></li> </ul> <p>To learn more, see <a href="#conditions">Conditions</a>.</p> 
-<pre>service_bundle_config {
+</pre> <p>The VM name isn't explicitly declared in the configuration. Because the configuration is defined per VM, the VM name is always the name of the VM to which the configuration file is deployed and is already known to the orchestration agent.</p></section> </div>
+<aside class="note"><strong>Note:</strong><span> The service bundle instance is a run time instance of a service bundle library, which maps to a Linux process in the Lifecycle Manager agent. To learn more, see <a href="../workstreams/core/service-bundle-development">Service Bundle Development</a>.</span></aside> <h4 id="config-instances">Configure instances</h4> <p>Declaring service bundle instances has no effect. To be executed by the Orchestrator, instances must be configured. For example, the Orchestrator must be informed of which conditions (or state of the VM or vehicle) an instance should run. To configure instances, configuration states should be defined through:</p> <ul> <li><p><code translate="no" dir="ltr">condition</code> is an expression on the VM or vehicle state that should be evaluated.</p></li> <li><p><code translate="no" dir="ltr">instances_states</code> is a set of states per instance that should be applied if the condition evaluates to <code translate="no" dir="ltr">true</code>.</p></li> </ul> <p>To learn more, see <a href="#conditions">Conditions</a>.</p> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language="">instance {
+  service_bundle_manifest: "oem.package.OemApplication"
+  name: "adaptive-light"
+  name: "reserve-light"
+
+  orchestration {
+    state {
+      condition: "ON"
+      instances_states {
+        start: "adaptive-light"
+        create: "reserve-light"
+      }
+    }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language="">service_bundle_config {
     package_name: "oem.package"
     service_bundle_name: "OemApplication"
 
@@ -46,8 +84,39 @@ vm_name.package_name.service_bundle_name.instance_n
         }
     }
 }
-</pre> <h4 id="instance-group-mapping">Instance to group mapping</h4> <p>You can also configure service instances by including them in service groups. At a service bundle config level, you can add instances to groups. You can then configure groups at a VM config level. To learn more, see the next section and <a href="#service-bundles">Service bundles</a>.</p> 
-<pre>service_bundle_config {
+</pre></section> </div> <h4 id="instance-group-mapping">Instance-to-group mapping</h4> <p>You can configure service instances by including them in service groups. At a service bundle config level, you can add instances to groups. You can then configure groups at a VM config level. To learn more, see the next section and <a href="#service-bundles">Service bundles</a>.</p> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language="">vm {
+  name: "vm_name"
+
+  orchestration {
+    group {
+      name: "fog_light"
+    }
+    group {
+      name: "flasher_light"
+    }
+  }
+
+  # Declare that fog_light contains fog-front-light and fog-rear-light.
+  instance {
+    service_bundle_manifest: "oem.package.OemApplication"
+    name: "fog-front-light"
+    name: "fog-rear-light"
+    group: "fog_light"
+  }
+
+  # Declare that flasher_light contains turn-signal-light and light-flasher-display.
+  instance {
+    service_bundle_manifest: "oem.package.OemApplication"
+    name: "turn-signal-light"
+    name: "light-flasher-display"
+    group: "flasher_light"
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language="">service_bundle_config {
     package_name: "oem.package"
     service_bundle_name: "OemApplication"
 
@@ -70,7 +139,7 @@ vm_name.package_name.service_bundle_name.instance_n
         instance: "light_flasher_display"
     }
 }
-</pre> <h4 id="proto-schema-sample">Proto schema</h4> <p>Here's a proto scheme sample:</p> 
+</pre></section> </div> <h4 id="proto-schema-sample">Proto schema</h4> <p>Here's a proto scheme sample:</p> 
 <pre>// Service bundle configuration.
 //
 // Defines service bundle data, its instances and configuration for instances
@@ -171,15 +240,58 @@ message InstancesStateConfiguration {
   // Required. States of service bundle instances to be executed by Orchestrator if the condition is true.
   InstancesStates instances_states = 2;
 }
-</pre> <h3 id="vm-level-config">VM-level config</h3> <p>The VM configuration enables the definition of group mappings and the configuration for groups. It's used to model dependencies between service bundles at a VM level, thereby giving flexibility to modify the state of multiple service bundles at the same time. All instances of a group are brought to the specified state.</p> <p>The Orchestrator doesn't guarantee the order in which the state change is executed. The Orchestrator promotes each instance to be at the given state.</p> <p>Groups are declared implicitly by using the <code translate="no" dir="ltr">group</code> name in any of the configuration parts. For example, instance to group mapping, group to group mapping, and group configuration states.</p> <h4 id="group-to-group-mapping">Group-to-group mapping</h4> <p>Groups can contain other groups. By declaring that <var label="group 1" translate="no">group_1</var> contains <var label="subgroup 2" translate="no">subgroup_2</var>, we effectively add all service instances from <var label="subgroup 2" translate="no">subgroup_2</var> to <var label="group 1" translate="no">group_1</var>.</p> <p>For example:</p> 
-<pre># Declare that body contains fog_light and flasher_light.
+</pre> <h3 id="vm-level-config">VM-level config</h3> <p>The VM configuration lets you define group mappings and the configuration for groups. It's used to model dependencies between service bundles at a VM level, thereby giving flexibility to modify the state of multiple service bundles at the same time. All instances of a group are brought to the specified state.</p> <p>The Orchestrator doesn't guarantee the order in which the state change is executed. The Orchestrator promotes each instance to be at the given state.</p> <p>In textproto configurations, groups are declared implicitly by using the <code translate="no" dir="ltr">group</code> name in any of the configuration parts (for example, instance-to-group mapping, group-to-group mapping, and group configuration states). In VSIDL, groups must be declared explicitly using <code translate="no" dir="ltr">group { name: "..." }</code> in the VM's <code translate="no" dir="ltr">orchestration</code> block.</p> <h4 id="group-to-group-mapping">Group-to-group mapping</h4> <p>Groups can contain other groups. By declaring that <var label="group 1" translate="no">group_1</var> contains <var label="subgroup 2" translate="no">subgroup_2</var>, you add all service instances from <var label="subgroup 2" translate="no">subgroup_2</var> to <var label="group 1" translate="no">group_1</var>.</p> <p>For example:</p> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language="">vm {
+  name: "vm_name"
+
+  orchestration {
+    group {
+      name: "body"
+    }
+    # Declare that body contains fog_light and flasher_light.
+    group {
+      name: "fog_light"
+      subgroup_of: "body"
+    }
+    group {
+      name: "flasher_light"
+      subgroup_of: "body"
+    }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language=""># Declare that body contains fog_light and flasher_light.
 group_mapping {
     group: "body"
     subgroup: "fog_light"
     subgroup: "flasher_light"
 }
-</pre> <h4 id="configure-group">Configure a group</h4> <p>Declaring a group has no effect. To be executed by the Orchestrator, groups must be configured. For example, the Orchestrator must be informed under which conditions or state of the VM or vehicle the groups should run.</p> <p>You can configure groups in a similar way to service instances, that is, by using configuration states. The only difference is the use of <code translate="no" dir="ltr">groups_states</code> instead of <code translate="no" dir="ltr">instances_states</code> in the syntax:</p> 
-<pre>state {
+</pre></section> </div> <h4 id="configure-group">Configure a group</h4> <p>Declaring a group has no effect. To be executed by the Orchestrator, groups must be configured. For example, the Orchestrator must be informed under which conditions or state of the VM or vehicle the groups should run.</p> <p>You can configure groups in a similar way to service instances, that is, by using configuration states. The only difference is the use of <code translate="no" dir="ltr">groups_states</code> instead of <code translate="no" dir="ltr">instances_states</code> in the syntax:</p> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language="">vm {
+  name: "vm_name"
+
+  orchestration {
+    group {
+      name: "Body"
+    }
+    group {
+      name: "Adas"
+    }
+    state {
+      condition: "ON"
+      groups_states {
+        start: "Body"
+        start: "Adas"
+      }
+    }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language="">state {
     condition {
         power_state: "ON"
     }
@@ -189,7 +301,7 @@ group_mapping {
         started: "Adas"
     }
 }
-</pre> <h4 id="proto-schema">Proto schema</h4> <p>Here's a sample proto schema:</p> 
+</pre></section> </div> <h4 id="proto-schema">Proto schema</h4> <p>Here's a sample proto schema:</p> 
 <pre>// VM configuration.
 //
 // Defines group-to-group mappings and configuration for groups
@@ -304,9 +416,23 @@ message Expression {
   // Logical 'or' between conditions grouped in expression.
   repeated Expression or = 6;
 }
-</pre> <h2 id="recovery">Crash recovery and restart strategy</h2> <p>The Orchestrator provides a robust mechanism for handling service bundle crashes and lifecycle transition failures. Because the Orchestrator has a holistic view of the service states and manages mode transitions, it's the most suitable component to execute the restart and retry strategy. The Lifecycle Manager (LM) reports service bundle crashes to the Orchestrator through binder death notifications. To avoid unnecessary binder calls to the LM, the Orchestrator caches the last state of each bundle (whether successful or not) and doesn't reapply transitions if the last known state is the same as the new requested one.</p> <h3 id="retry-config">Retry configuration</h3> <p>You can define the restart and retry strategy per-instance in your Orchestrator configuration using <code translate="no" dir="ltr">retry_mapping</code>. If <code translate="no" dir="ltr">max_retries</code> isn't set in the configuration, the default value is taken from the <code translate="no" dir="ltr">ro.boot.sdv.orchestrator.recovery.max_retries</code> system property. If this property isn't set, the value fallbacks to 0.</p> <ul> <li>
-<code translate="no" dir="ltr">max_retries</code>: Defines the number of times the Orchestrator retries a transition after a transient failure or a bundle crash notification. The retry counter resets to the value of <code translate="no" dir="ltr">max_retries</code> after a successful operation or when a new mode is processed. If multiple mappings target the same instance, the one with the highest <code translate="no" dir="ltr">max_retries</code> takes precedence.</li> </ul> <aside class="note"><strong>Note:</strong><span> The value of the system property <code translate="no" dir="ltr">ro.boot.sdv.orchestrator.recovery.max_retries</code> is read once when the Orchestrator starts.</span></aside> <h4 id="config-sample">Configuration sample</h4> 
-<pre>service_bundle_config {
+</pre> <h2 id="recovery">Crash recovery and restart strategy</h2> <p>The Orchestrator provides a robust mechanism for handling service bundle crashes and lifecycle transition failures. Because the Orchestrator has a holistic view of the service states and manages mode transitions, it's the most suitable component to execute the restart and retry strategy. The Lifecycle Manager (LM) reports service bundle crashes to the Orchestrator through binder death notifications. To avoid unnecessary binder calls to the LM, the Orchestrator caches the last state of each bundle (whether successful or not) and doesn't reapply transitions if the last known state is the same as the new requested one.</p> <h3 id="retry-config">Retry configuration</h3> <p>You can define the restart and retry strategy per-instance in your Orchestrator configuration using <code translate="no" dir="ltr">retries</code> in VSIDL or <code translate="no" dir="ltr">retry_mapping</code> in textproto. If <code translate="no" dir="ltr">max_retries</code> (<code translate="no" dir="ltr">retries</code> in VSIDL) isn't set in the configuration, the default value is taken from the <code translate="no" dir="ltr">ro.boot.sdv.orchestrator.recovery.max_retries</code> system property. If this property isn't set, the value falls back to 0.</p> <ul> <li>
+<code translate="no" dir="ltr">max_retries</code> (<code translate="no" dir="ltr">retries</code> in VSIDL): Defines the number of times the Orchestrator retries a transition after a transient failure or a bundle crash notification. The retry counter resets to the value of <code translate="no" dir="ltr">max_retries</code> after a successful operation or when a new mode is processed. If multiple mappings target the same instance, the one with the highest <code translate="no" dir="ltr">max_retries</code> takes precedence.</li> </ul> <aside class="note"><strong>Note:</strong><span> The value of the system property <code translate="no" dir="ltr">ro.boot.sdv.orchestrator.recovery.max_retries</code> is read once when the Orchestrator starts.</span></aside> <h4 id="config-sample">Configuration sample</h4> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language="">instance {
+  service_bundle_manifest: "oem.package.OemApplication"
+  name: "fog-front-light"
+  name: "fog-rear-light"
+
+  # Defines the restart configuration for the instances in this block.
+  orchestration {
+    retries: 3
+  }
+}
+</pre>
+<aside class="caution"><strong>Caution:</strong><span> When a VM declares multiple <code translate="no" dir="ltr">instance</code>blocks for the same service bundle, <code translate="no" dir="ltr">vsidlc</code> only reads <code translate="no" dir="ltr">retries</code> from the first <code translate="no" dir="ltr">instance</code> block for that bundle.</span></aside></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language="">service_bundle_config {
   package_name: "oem.package"
   service_bundle_name: "OemApplication"
   instance: "fog_front_light"
@@ -321,7 +447,7 @@ message Expression {
     }
   }
 }
-</pre> <h3 id="recovery-behavior">Recovery behavior</h3> <p>The Orchestrator's restart and retry logic gracefully manages several failure scenarios:</p> <ul> <li>
+</pre></section> </div> <h3 id="recovery-behavior">Recovery behavior</h3> <p>The Orchestrator's restart and retry logic gracefully manages several failure scenarios:</p> <ul> <li>
 <strong>Normal operation crash</strong>: If a service bundle crashes while running, the Orchestrator applies the restart strategy and attempts to bring the bundle back to its last requested state based on retries left.</li> <li>
 <strong>Crash during mode transition</strong>: If a bundle crashed while enforcing a new mode, the restart request is queued and processed later. Once the request is processed, the Orchestrator checks which was the last state for the instance and only applies the restart if the instance isn't at the last requested state (from the last mode transition).</li> <li>
 <strong>New mode during recovery</strong>: If the Orchestrator receives a request to transition to a new mode while a bundle is being restarted (or it's in the queue of instances to restart), it cancels the ongoing recovery. The new mode transition takes over, and the retry counter is reset to allow a fresh set of attempts for the new target state.</li> </ul> <p>The Orchestrator distinguishes between different error types returned by the Lifecycle Manager to determine the retry strategy:</p> <ul> <li>
@@ -329,14 +455,25 @@ message Expression {
 <strong>Persistent errors (<code translate="no" dir="ltr">VALUE_CORRUPTED</code>, <code translate="no" dir="ltr">INVALID_ARGUMENT</code>):</strong> The Orchestrator assumes the service bundle might be in a corrupted state and attempts to kill the service instance before retrying the operation to ensure a clean restart.</li> <li>
 <strong>Permanent errors (<code translate="no" dir="ltr">PERMISSION_DENIED</code>):</strong> The operation isn't retried, and the bundle is considered to be at an unrecoverable state.</li> </ul> <p>If the Lifecycle Manager crashes, all service bundle processes are lost. Because the actual state is unknown, the Orchestrator invalidates each instance and applies a restart strategy with remaining retries to bring each instance to the last requested state.</p> <p>To prevent infinite recovery loops for bundles that repeatedly crash or fail, the retry counter is only reset to <code translate="no" dir="ltr">max_retries</code> after a lifecycle operation succeeds, or when a new mode transition is requested. If a bundle exhausts its retries due to consecutive failures (for example, a transition failure followed by a crash), it isn't restarted until the retry counter is reset.</p> <h3 id="state-reporting">State Reporting to Health Monitor</h3> <p>The Orchestrator exposes an internal binder interface that the Health Monitor (HM) registers to, enabling it to receive continuous updates about the state of all service bundles. Through this interface, the Orchestrator actively reports both:</p> <ul> <li>
 <strong>Lifecycle state:</strong> The intended state of the instance based on current configuration and active modes (such as started, created, or destroyed).</li> <li>
-<strong>Recovery state:</strong> The status of reaching the intended lifecycle state, indicating if the instance is operational, currently retrying after a failure, or has failed to recover after exhausting all retries.</li> </ul> <p>This information is reported for all instances, including those that haven't registered to be heartbeat-monitored. HM uses this information to implement its APIs to report the state of the VM. You can learn more in <a href="health-monitor">Health monitoring</a>.</p> <h4 id="examples">Examples</h4> <p>This section presents examples for configuring states with conditions.</p> <h5 id="base-service">Base service sample</h5> <ul> <li>Has no condition and is therefore always active.</li> <li>Starts a single service instance.</li> </ul> 
-<pre>state {
+<strong>Recovery state:</strong> The status of reaching the intended lifecycle state, indicating if the instance is operational, currently retrying after a failure, or has failed to recover after exhausting all retries.</li> </ul> <p>This information is reported for all instances, including those that haven't registered to be heartbeat-monitored. HM uses this information to implement its APIs to report the state of the VM. You can learn more in <a href="health-monitor">Health monitoring</a>.</p> <h4 id="examples">Examples</h4> <p>This section presents examples for configuring states with conditions.</p> <aside class="caution"><strong>Caution:</strong><span> Don't use VSIDL to configure custom modes. To configure custom modes, provide a custom textproto file using the <code translate="no" dir="ltr">orchestration</code> resource block in <code translate="no" dir="ltr">service_bundle_manifest</code>.</span></aside> <h5 id="base-service">Base service sample</h5> <ul> <li>Has no condition and is always active.</li> <li><p>Starts a single service instance.</p></li> </ul> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language="">orchestration {
+  state {
+    # Note: This state has no condition, hence its actions are valid throughout the lifetime of the program
+    instances_states { start: "service-bundle-name" }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language="">state {
   # Note: This state has no condition, hence its actions are valid throughout the lifetime of the program
   instances_states { started: "ServiceBundleName" }
 }
-</pre> <h5 id="hvac-app">HVAC app sample</h5> <ul> <li><p>Condition: Active when <code translate="no" dir="ltr">custom_state != occupancy.OCCUPANCY_EMPTY ||
+</pre></section> </div> <h5 id="hvac-app">HVAC app sample</h5> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+<aside class="caution"><strong>Caution:</strong><span> Don't use VSIDL to configure custom modes. To configure custom modes, provide a custom textproto file using the <code translate="no" dir="ltr">orchestration</code> resource block in <code translate="no" dir="ltr">service_bundle_manifest</code> (see the <strong>Textproto</strong> tab).</span></aside></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+<ul> <li><p>Condition: Active when <code translate="no" dir="ltr">custom_state != occupancy.OCCUPANCY_EMPTY ||
 custom_state == preheat.PREHEAT_ON</code>.</p></li> <li><p>Declares multiple HVAC-related service instances as <code translate="no" dir="ltr">started</code>.</p></li> </ul> 
-<pre>state {
+<pre data-language="">state {
   condition {
     or {
       # I.e. when the vehicle is occupied (for example, by _DRIVER / _NON_DRIVER / _PET)
@@ -361,12 +498,14 @@ custom_state == preheat.PREHEAT_ON</code>.</p></li> <li><p>Declares multiple HVA
     started: "RefrigerantLoop"
   }
 }
-</pre> <h5 id="power-saving">Power saving sample</h5> <ul> <li>
+</pre></section> </div> <h5 id="power-saving">Power saving sample</h5> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+<aside class="caution"><strong>Caution:</strong><span> Don't use VSIDL to configure custom modes. To configure custom modes, provide a custom textproto file using the <code translate="no" dir="ltr">orchestration</code> resource block in <code translate="no" dir="ltr">service_bundle_manifest</code> (see the <strong>Textproto</strong> tab).</span></aside></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+<ul> <li>
 <p>Condition: Active when <code translate="no" dir="ltr">custom_state == system_power.SYSTEM_POWER_LOW &amp;&amp;
 custom_state == range_ext.RANGE_EXT_ON</code>.</p> <p>This state can be viewed as a power savings state.</p>
 </li> <li><p>Declares one HVAC-related service instance as <code translate="no" dir="ltr">destroyed</code>.</p></li> <li>
 <p>In this example, when <code translate="no" dir="ltr">SYSTEM_POWER_LOW</code> and <code translate="no" dir="ltr">RANGE_EXT_ON</code> modes are active, the HVAC app runs without the <code translate="no" dir="ltr">RefrigerantLoop</code> service instance:</p> 
-<pre>state {
+<pre data-language="">state {
   condition {
     and {
       custom_state {
@@ -384,10 +523,24 @@ custom_state == range_ext.RANGE_EXT_ON</code>.</p> <p>This state can be viewed a
   instances_states { destroyed: "RefrigerantLoop" }
 }
 </pre>
-</li> </ul> <h5 id="life-onboard">Life onboard sample</h5> <ul> <li>
-<p>Condition: Active if <code translate="no" dir="ltr">power_state == ON &amp;&amp; vehicle_state == LIFE_ON_BOARD</code>.</p> <p>This state can be viewed as <em>Someone is in the car and the car is powered on</em>.</p>
-</li> <li><p>Declares temperature sensors as running.</p></li> <li><p>When someone is in the car, items such as temperature are monitored for safety reasons.</p></li> </ul> 
-<pre>state {
+</li> </ul></section> </div> <h5 id="life-onboard">Life onboard sample</h5> <ul> <li>
+<p>Condition: Active if <code translate="no" dir="ltr">power_state == ON &amp;&amp; vehicle_state == LIFE_ON_BOARD</code>.</p> <p>This state can be viewed as if someone is in the car and the car is powered on.</p>
+</li> <li><p>Declares temperature sensors as running.</p></li> <li><p>When someone is in the car, items such as temperature are monitored for safety reasons.</p></li> </ul> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language="">orchestration {
+  state {
+    condition: "ON &amp;&amp; LIFE_ON_BOARD"
+
+    # Temperature monitoring services
+    instances_states {
+      start: "temp-sensor-driver-zone"
+      start: "temp-sensor-passenger-zone"
+    }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language="">state {
   condition {
     and {
       power_state: "ON"
@@ -401,8 +554,47 @@ custom_state == range_ext.RANGE_EXT_ON</code>.</p> <p>This state can be viewed a
     started: "TempSensorPassengerZone"
   }
 }
-</pre> <h2 id="full-examples">Complete configuration examples</h2> <p>This section presents full examples containing:</p> <ul> <li><p>A service bundle-level proto configuration introducing a service bundle with two instances, each being one part of a group</p></li> <li><p>A VM-level proto configuration introducing logic to interact with the groups based on modes</p></li> </ul> <h3 id="service-bundle-example">Service bundle-level configuration</h3> 
-<pre># proto-file: //system/software_defined_vehicle/orchestration/distributed_config/src/protos/service_bundle_config.proto
+</pre></section> </div> <h2 id="full-examples">Complete configuration examples</h2> <p>This section presents full examples containing:</p> <ul> <li><p>A service bundle-level proto configuration introducing a service bundle with two instances, each being one part of a group</p></li> <li><p>A VM-level proto configuration introducing logic to interact with the groups based on modes</p></li> </ul> <h3 id="service-bundle-example">Service bundle-level configuration</h3> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language=""># proto-file: //system/software_defined_vehicle/vsidl/language/src/protos/sdv/vsidl/v1/syntax.proto
+# proto-message: VsidlEntry
+
+package: "oem.package"
+
+host {
+  name: "VehicleHost"
+  vm {
+    name: "MainVm"
+
+    instance {
+      service_bundle_manifest: "oem.package.OemApplication"
+      name: "turn-signal-light"
+      group: "flasher_light"
+
+      orchestration {
+        state {
+          condition: "ON"
+          instances_states {
+            create: "turn-signal-light"
+            destroy: "fog-front-light"
+            destroy: "fog-rear-light"
+          }
+        }
+      }
+    }
+
+    instance {
+      service_bundle_manifest: "oem.package.OemApplication"
+      name: "fog-front-light"
+      name: "fog-rear-light"
+      group: "fog_light"
+    }
+  }
+}
+</pre>
+<aside class="caution"><strong>Caution:</strong><span> Don't use VSIDL to configure custom modes; instead, provide a custom textproto file using the <code translate="no" dir="ltr">orchestration</code> resource block in <code translate="no" dir="ltr">service_bundle_manifest</code>.</span></aside></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language=""># proto-file: //system/software_defined_vehicle/orchestration/distributed_config/src/protos/service_bundle_config.proto
 # proto-message: ServiceBundleConfig
 
 package_name: "oem.package"
@@ -435,8 +627,42 @@ state {
         destroyed: "fog_rear_light"
     }
 }
-</pre> <h3 id="vm-example">VM-level configuration</h3> 
-<pre># proto-file: //system/software_defined_vehicle/orchestration/distributed_config/src/protos/vm_config.proto
+</pre></section> </div> <h3 id="vm-example">VM-level configuration</h3> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language=""># proto-file: //system/software_defined_vehicle/vsidl/language/src/protos/sdv/vsidl/v1/syntax.proto
+# proto-message: VsidlEntry
+
+host {
+  name: "VehicleHost"
+  vm {
+    name: "MainVm"
+
+    orchestration {
+      group {
+        name: "lights"
+      }
+      group {
+        name: "fog_light"
+        subgroup_of: "lights"
+      }
+      group {
+        name: "flasher_light"
+        subgroup_of: "lights"
+      }
+
+      state {
+        condition: "SUSPEND_TO_RAM_ENTER"
+        groups_states {
+          create: "lights"
+        }
+      }
+    }
+  }
+}
+</pre>
+<aside class="caution"><strong>Caution:</strong><span> Don't use VSIDL to configure custom modes. To configure custom modes, provide a custom textproto file using the <code translate="no" dir="ltr">orchestration</code> resource block in <code translate="no" dir="ltr">service_bundle_manifest</code>.</span></aside></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language=""># proto-file: //system/software_defined_vehicle/orchestration/distributed_config/src/protos/vm_config.proto
 # proto-message: VmConfig
 
 group_mapping {
@@ -477,7 +703,7 @@ state {
         created: "lights"
     }
 }
-</pre> <h2 id="max-bundles-parallelism">Configure bundle management parallelism</h2> <p>The <code translate="no" dir="ltr">ro.boot.sdv.max_bundles_management_threads</code> system property is a key tuning parameter for controlling the performance and resource consumption during service bundle lifecycle operations. It defines the maximum level of parallelism for service bundles transactions and directly affects two core services:</p> <ol> <li><p><strong>Orchestration Engine:</strong> This service reads the property to determine how many concurrent calls (for example, <code translate="no" dir="ltr">startService</code>, <code translate="no" dir="ltr">stopService</code>) the Orchestrator can make to the Lifecycle Manager. This is crucial for performance during boot-up and mode transitions where many bundles may change state simultaneously.</p></li> <li><p><strong>Lifecycle Manager:</strong> This service uses the property's value to calculate the size of its Binder thread pool, which is responsible for handling all incoming requests. This ensures that the LM has enough threads to handle the concurrent requests from the Orchestrator.</p></li> </ol> <p>If this property isn't set, both services default to a value of <code translate="no" dir="ltr">12</code>.</p> <h3 id="max-bundles-parallelism-config">Configuration method</h3> <p>You can set the property in your device's <code translate="no" dir="ltr">BoardConfig.mk</code> file by adding it to the <code translate="no" dir="ltr">BOARD_BOOTCONFIG</code> variable. This ensures the value is applied every time the device boots.</p> 
+</pre></section> </div> <h2 id="max-bundles-parallelism">Configure bundle management parallelism</h2> <p>The <code translate="no" dir="ltr">ro.boot.sdv.max_bundles_management_threads</code> system property is a key tuning parameter for controlling the performance and resource consumption during service bundle lifecycle operations. It defines the maximum level of parallelism for service bundles transactions and directly affects two core services:</p> <ol> <li><p><strong>Orchestration Engine:</strong> This service reads the property to determine how many concurrent calls (for example, <code translate="no" dir="ltr">startService</code>, <code translate="no" dir="ltr">stopService</code>) the Orchestrator can make to the Lifecycle Manager. This is crucial for performance during boot-up and mode transitions where many bundles may change state simultaneously.</p></li> <li><p><strong>Lifecycle Manager:</strong> This service uses the property's value to calculate the size of its Binder thread pool, which is responsible for handling all incoming requests. This ensures that the LM has enough threads to handle the concurrent requests from the Orchestrator.</p></li> </ol> <p>If this property isn't set, both services default to a value of <code translate="no" dir="ltr">12</code>.</p> <h3 id="max-bundles-parallelism-config">Configuration method</h3> <p>You can set the property in your device's <code translate="no" dir="ltr">BoardConfig.mk</code> file by adding it to the <code translate="no" dir="ltr">BOARD_BOOTCONFIG</code> variable. This ensures the value is applied every time the device boots.</p> 
 <pre>BOARD_BOOTCONFIG += \
     androidboot.sdv.max_bundles_management_threads=8
 </pre> <p>To change the value for your device, modify this line in the appropriate <code translate="no" dir="ltr">BoardConfig.mk</code> file and rebuild.</p> <h2 id="boot-time-optimization">Boot-time optimization</h2> <p>The <code translate="no" dir="ltr">ro.sdv.orchestrator.state.ready</code> is a <code translate="no" dir="ltr">write-once</code> boolean property that is part of a boot-time performance optimization strategy. It indicates that the Orchestration agent has completed its initialization and is ready to start managing the lifecycle of service bundles. Its primary purpose is to prioritize the startup of the Orchestrator and its managed service bundles by controlling the startup sequence of other SDV agents.</p> <ul> <li>
@@ -518,8 +744,10 @@ message CustomState {
   // State of the custom mode.
   string state = 2;
 }
-</pre> <h4 id="proto-example">Proto sample</h4> <p>The following example shows how to configure instances of a service bundle to be started based on a <code translate="no" dir="ltr">TURN</code> and <code translate="no" dir="ltr">FOG</code> state:</p> 
-<pre>service_bundle_config {
+</pre> <h4 id="proto-example">Proto sample</h4> <p>The following example shows how to configure instances of a service bundle to be started based on a <code translate="no" dir="ltr">TURN</code> and <code translate="no" dir="ltr">FOG</code> state:</p> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+<aside class="caution"><strong>Caution:</strong><span> Don't use VSIDL to configure custom modes. To configure custom modes, provide a custom textproto file using the <code translate="no" dir="ltr">orchestration</code> resource block in <code translate="no" dir="ltr">service_bundle_manifest</code> (see the <strong>Textproto</strong> tab).</span></aside></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language="">service_bundle_config {
 package_name: "oem.package"
 service_bundle_name: "OemApplication"
 instance: "flasher_light"
@@ -554,7 +782,7 @@ state {
 }
 
 }
-</pre> <h3 id="set-custom-modes">Set new custom modes</h3> <p>The process of setting a new custom mode value starts with the service bundle, which communicates the desired value to the local Orchestrator running on the same VM. The Orchestrator then verifies that the service bundle has the permissions needed to publish to the specified custom mode, referencing the configuration defined in the <code translate="no" dir="ltr">.textproto</code>, to determine if it should propagate the value to other VMs. Once propagated, each Orchestrator reviews its configuration to find the list of service bundles for which state should be changed.</p> <h4 id="rpc">RPC</h4> <p>Each Orchestrator running on each VM creates an RPC server to listen for new custom mode values. Each service bundle wanting to update a custom mode must create an RPC client to the server. ACLs are enforced to prevent non-authorized bundles from connecting to the server.</p> <p>The proto definition for setting a new value through RPC looks like this example:</p> 
+</pre></section> </div> <h3 id="set-custom-modes">Set new custom modes</h3> <p>The process of setting a new custom mode value starts with the service bundle, which communicates the desired value to the local Orchestrator running on the same VM. The Orchestrator then verifies that the service bundle has the permissions needed to publish to the specified custom mode, referencing the configuration defined in the <code translate="no" dir="ltr">.textproto</code>, to determine if it should propagate the value to other VMs. Once propagated, each Orchestrator reviews its configuration to find the list of service bundles for which state should be changed.</p> <h4 id="rpc">RPC</h4> <p>Each Orchestrator running on each VM creates an RPC server to listen for new custom mode values. Each service bundle wanting to update a custom mode must create an RPC client to the server. ACLs are enforced to prevent non-authorized bundles from connecting to the server.</p> <p>The proto definition for setting a new value through RPC looks like this example:</p> 
 <pre>syntax = "proto3";
 
 import "google/protobuf/timestamp.proto";
@@ -603,8 +831,21 @@ service CustomStateService {
   // - InvalidArgument: the provided mode and/or value are not valid.
   rpc SetCustomState(SetCustomStateRequest) returns (SetCustomStateResponse) {};
 }
-</pre> <h3 id="power-cancellation">Cancellation of power transitions</h3> <p>The Orchestrator allows the cancellation of ongoing power transitions through the <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code> power mode (sent by VPM to the Orchestrator).</p> <aside class="note"><strong>Note:</strong><span> Modes are enforced sequentially, even though service bundles are transitioned in parallel within the same mode transition. This means that a new mode isn't executed until all service bundles from the current in-progress mode have completed their transitions.</span></aside> <p>Consider the following Orchestrator configuration as an example:</p> 
-<pre>state {
+</pre> <h3 id="power-cancellation">Cancellation of power transitions</h3> <p>The Orchestrator allows the cancellation of ongoing power transitions through the <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code> power mode (sent by VPM to the Orchestrator).</p> <aside class="note"><strong>Note:</strong><span> Modes are enforced sequentially, even though service bundles are transitioned in parallel within the same mode transition. This means that a new mode isn't executed until all service bundles from the current in-progress mode have completed their transitions.</span></aside> <p>Consider the following Orchestrator configuration as an example:</p> <div> <section><p class="_code-tab"><strong>VSIDL</strong></p>
+
+<pre data-language="">orchestration {
+  state {
+    condition: "SUSPEND_TO_RAM_ENTER"
+    instances_states {
+      start: "instance-1"
+      start: "instance-2"
+      start: "instance-3"
+    }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Textproto</strong></p>
+
+<pre data-language="">state {
     condition {
         power_state: "SUSPEND_TO_RAM_ENTER"
     }
@@ -614,7 +855,7 @@ service CustomStateService {
         started: "instance-3"
     }
 }
-</pre> <p>When a <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code> mode is received, two primary scenarios dictate the Orchestrator's behavior. In both cases, the <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code> power mode is appended to the end of the queue. Then <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code> is executed after queued elements have been consumed.</p> <h4 id="cancel-in-progress-mode">Scenario 1: Current in-progress mode is a power mode</h4> <p>If the Orchestrator is executing a power mode update, then a cancellation of the in-progress mode is requested. While the Lifecycle Manager doesn't inherently support cancelling an in-progress transition, the Orchestrator verifies that no new service bundle requests are initiated.</p> <p>Example: If <code translate="no" dir="ltr">instance-1</code> from the configuration in the previous example is in the process of starting when the <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code> mode is received, <code translate="no" dir="ltr">instance-1</code> completes its startup. However, <code translate="no" dir="ltr">instance-2</code> and <code translate="no" dir="ltr">instance-3</code> don't proceed with their transitions to the started state.</p> <h4 id="cancel-queued-mode">Scenario 2: A power mode exists in the processing queue</h4> <p>In the case where the Orchestrator is processing a non-power mode update, and there's a power request in the queue of modes to be executed, the power transition is removed from the queue. This prevents its execution.</p> <p>Example: Using the configuration in the previous example, if the Orchestrator is working on a non-power related update (such as a vehicle update) and <code translate="no" dir="ltr">SUSPEND_TO_RAM_ENTER</code> is in the queue, receiving <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code> results in none of the instances (<code translate="no" dir="ltr">instance-1</code>, <code translate="no" dir="ltr">instance-2</code>, <code translate="no" dir="ltr">instance-3</code>) being started.</p> <h3 id="implementation-sample">Implementation sample</h3> <p>The catalog for a client that wants to use middleware generated code to create a client to the RPC server can look like this example:</p> 
+</pre></section> </div> <p>When a <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code> mode is received, two primary scenarios dictate the Orchestrator's behavior. In both cases, the <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code> power mode is appended to the end of the queue. Then <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code> is executed after queued elements have been consumed.</p> <h4 id="cancel-in-progress-mode">Scenario 1: Current in-progress mode is a power mode</h4> <p>If the Orchestrator is executing a power mode update, then a cancellation of the in-progress mode is requested. While the Lifecycle Manager doesn't inherently support cancelling an in-progress transition, the Orchestrator verifies that no new service bundle requests are initiated.</p> <p>Example: If <code translate="no" dir="ltr">instance-1</code> from the configuration in the previous example is in the process of starting when the <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code> mode is received, <code translate="no" dir="ltr">instance-1</code> completes its startup. However, <code translate="no" dir="ltr">instance-2</code> and <code translate="no" dir="ltr">instance-3</code> don't proceed with their transitions to the started state.</p> <h4 id="cancel-queued-mode">Scenario 2: A power mode exists in the processing queue</h4> <p>In the case where the Orchestrator is processing a non-power mode update, and there's a power request in the queue of modes to be executed, the power transition is removed from the queue. This prevents its execution.</p> <p>Example: Using the configuration in the previous example, if the Orchestrator is working on a non-power related update (such as a vehicle update) and <code translate="no" dir="ltr">SUSPEND_TO_RAM_ENTER</code> is in the queue, receiving <code translate="no" dir="ltr">SHUTDOWN_CANCELLED</code> results in none of the instances (<code translate="no" dir="ltr">instance-1</code>, <code translate="no" dir="ltr">instance-2</code>, <code translate="no" dir="ltr">instance-3</code>) being started.</p> <h3 id="implementation-sample">Implementation sample</h3> <p>The catalog for a client that wants to use middleware generated code to create a client to the RPC server can look like this example:</p> 
 <pre># proto-file: //system/software_defined_vehicle/vsidl/language/src/protos/sdv/vsidl/v1/syntax.proto
 # proto-message: VsidlEntry
 

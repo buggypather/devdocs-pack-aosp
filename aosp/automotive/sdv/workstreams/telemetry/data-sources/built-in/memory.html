@@ -1,0 +1,416 @@
+<h1>Memory data source</h1>  <p>The memory data source is a built-in Software-Defined Vehicle (SDV) Telemetry <a href="../../data-sources#built-in-data-sources">data source</a> on In-Vehicle Infotainment (IVI) targets. It collects system-wide kernel memory statistics from <code translate="no" dir="ltr">/proc/meminfo</code> and optional per-process memory usage for specified Android app packages on demand.</p> <p>The following table summarizes the key properties of the memory data source:</p> <table> <thead> <tr> <th>Property</th> <th>Value</th> </tr> </thead> <tbody> <tr> <td>Supported platform</td> <td>IVI</td> </tr> <tr> <td>Supported <code translate="no" dir="ltr">connection_type</code>
+</td> <td><code translate="no" dir="ltr">ON_DEMAND</code></td> </tr> <tr> <td>Parameters</td> <td>
+<code translate="no" dir="ltr">package_names</code> (optional)</td> </tr> <tr> <td>Output message</td> <td><code translate="no" dir="ltr">google.sdv.telemetry.data_sources.MemoryData</code></td> </tr> </tbody> </table> <aside class="note"><strong>Note:</strong><span> The memory data source supports only <code translate="no" dir="ltr">ON_DEMAND</code> connections. It doesn't support <code translate="no" dir="ltr">SUBSCRIPTION</code>, <code translate="no" dir="ltr">sub_sampling_interval</code>, <code translate="no" dir="ltr">fetch_last_message</code>, or data triggers. To sample memory metrics at regular intervals, trigger an aggregator or report configuration with a <a href="../../write-metrics-configurations#periodic-trigger">periodic trigger</a>.</span></aside> <h2 id="data-inputs">Data inputs</h2> <p>Each time an expression in an active <a href="../../metrics-configuration">metrics configuration</a> evaluates the memory data source, the data source records a UTC timestamp and reads system-wide memory statistics from <code translate="no" dir="ltr">/proc/meminfo</code>. When <code translate="no" dir="ltr">package_names</code> is configured, the memory data source also queries <a href="https://developer.android.com/reference/android/app/ActivityManager"><code translate="no" dir="ltr">ActivityManager</code></a> for per-process memory statistics.</p> <h3 id="system-wide-memory-metrics">System-wide memory metrics</h3> <p>The memory data source reads and parses <code translate="no" dir="ltr">/proc/meminfo</code> on the IVI host. It maps 60 standard Linux <code translate="no" dir="ltr">/proc/meminfo</code> counters to typed fields in <code translate="no" dir="ltr">MemInfo</code> and stores any additional entries that have valid unsigned 64-bit integer values as key-value pairs in <code translate="no" dir="ltr">MemInfo.other_fields</code>.</p> <h3 id="per-process-memory-metrics">Per-process memory metrics</h3> <p>When you specify one or more Android app package names in <code translate="no" dir="ltr">package_names</code>, the memory data source queries <code translate="no" dir="ltr">ActivityManager</code> for running app processes that match the configured packages (including multiprocess app processes named <code translate="no" dir="ltr">&lt;package_name&gt;:&lt;process_suffix&gt;</code>). For each matching process ID (PID), it retrieves <a href="https://developer.android.com/reference/android/os/Debug.MemoryInfo"><code translate="no" dir="ltr">Debug.MemoryInfo</code></a> statistics through <code translate="no" dir="ltr">ActivityManager</code>.</p> <h2 id="parameters">Parameters</h2> <p>When defining the memory data source in the <a href="../../write-metrics-configurations">Metrics Configuration Generator (MCG)</a>, you can optionally specify <code translate="no" dir="ltr">package_names</code> to collect per-process memory metrics in addition to system-wide <code translate="no" dir="ltr">/proc/meminfo</code> metrics. If you need only system-wide <code translate="no" dir="ltr">/proc/meminfo</code> metrics, omit <code translate="no" dir="ltr">package_names</code>.</p> <p>The following table describes the parameter for the memory data source in MCG:</p> <table> <thead> <tr> <th>Parameter</th> <th>Type</th> <th>Description</th> </tr> </thead> <tbody> <tr> <td><code translate="no" dir="ltr">package_names</code></td> <td><code translate="no" dir="ltr">Array&lt;string&gt;</code></td> <td>Android app package names whose running processes are queried for memory usage. Empty strings and packages without running processes are ignored.</td> </tr> </tbody> </table> <h2 id="output-schema">Output schema</h2> <p>Each <code translate="no" dir="ltr">ON_DEMAND</code> read produces a <code translate="no" dir="ltr">google.sdv.telemetry.data_sources.MemoryData</code> protobuf message.</p> <p>The following table describes the top-level fields of <code translate="no" dir="ltr">MemoryData</code>:</p> <table> <thead> <tr> <th>Field</th> <th>Type</th> <th>Description</th> </tr> </thead> <tbody> <tr> <td><code translate="no" dir="ltr">timestamp</code></td> <td><a href="https://protobuf.dev/reference/protobuf/google.protobuf/#timestamp"><code translate="no" dir="ltr">google.protobuf.Timestamp</code></a></td> <td>Records the UTC timestamp when the memory data source reads the memory snapshot.</td> </tr> <tr> <td><code translate="no" dir="ltr">meminfo</code></td> <td><code translate="no" dir="ltr">optional MemInfo</code></td> <td>Contains system-wide memory statistics parsed from <code translate="no" dir="ltr">/proc/meminfo</code>. Remains unset if <code translate="no" dir="ltr">/proc/meminfo</code> can't be read.</td> </tr> <tr> <td><code translate="no" dir="ltr">process_mem_infos</code></td> <td><code translate="no" dir="ltr">repeated ProcessMemInfo</code></td> <td>Lists per-process memory statistics for running processes matching the configured <code translate="no" dir="ltr">package_names</code>. Remains empty if unconfigured or if no matching processes are running.</td> </tr> </tbody> </table> <aside class="note"><strong>Note:</strong><span> If reading <code translate="no" dir="ltr">/proc/meminfo</code> or querying per-process memory statistics fails, the corresponding fields in <code translate="no" dir="ltr">MemoryData</code> remain unset.</span></aside> <h3 id="mem-info">MemInfo</h3> <p><code translate="no" dir="ltr">MemInfo</code> maps <code translate="no" dir="ltr">/proc/meminfo</code> counters to <code translate="no" dir="ltr">optional uint64</code> fields. Fields ending in <code translate="no" dir="ltr">_kb</code> report memory sizes in kilobytes (kB, corresponding to 1,024-byte KiB units in Linux <code translate="no" dir="ltr">/proc/meminfo</code>), and <code translate="no" dir="ltr">huge_pages_*</code> fields report page counts. Any <code translate="no" dir="ltr">/proc/meminfo</code> key not mapped to a named field is stored in <code translate="no" dir="ltr">other_fields</code> as a <code translate="no" dir="ltr">MemInfoEntry</code> (<code translate="no" dir="ltr">optional string key</code> and <code translate="no" dir="ltr">optional uint64 value</code>).</p> <div>  <h4 class="showalways" id="view-meminfo-fields">View MemInfo fields</h4> <table> <thead> <tr> <th>Field</th> <th>/proc/meminfo key</th> <th>Type</th> <th>Unit</th> </tr> </thead> <tbody> <tr>
+<td><code translate="no" dir="ltr">mem_total_kb</code></td>
+<td><code translate="no" dir="ltr">MemTotal</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">mem_free_kb</code></td>
+<td><code translate="no" dir="ltr">MemFree</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">mem_available_kb</code></td>
+<td><code translate="no" dir="ltr">MemAvailable</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">buffers_kb</code></td>
+<td><code translate="no" dir="ltr">Buffers</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">cached_kb</code></td>
+<td><code translate="no" dir="ltr">Cached</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">swap_cached_kb</code></td>
+<td><code translate="no" dir="ltr">SwapCached</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">active_kb</code></td>
+<td><code translate="no" dir="ltr">Active</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">inactive_kb</code></td>
+<td><code translate="no" dir="ltr">Inactive</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">active_anon_kb</code></td>
+<td><code translate="no" dir="ltr">Active(anon)</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">inactive_anon_kb</code></td>
+<td><code translate="no" dir="ltr">Inactive(anon)</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">active_file_kb</code></td>
+<td><code translate="no" dir="ltr">Active(file)</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">inactive_file_kb</code></td>
+<td><code translate="no" dir="ltr">Inactive(file)</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">unevictable_kb</code></td>
+<td><code translate="no" dir="ltr">Unevictable</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">mlocked_kb</code></td>
+<td><code translate="no" dir="ltr">Mlocked</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">swap_total_kb</code></td>
+<td><code translate="no" dir="ltr">SwapTotal</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">swap_free_kb</code></td>
+<td><code translate="no" dir="ltr">SwapFree</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">zswap_kb</code></td>
+<td><code translate="no" dir="ltr">Zswap</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">zswapped_kb</code></td>
+<td><code translate="no" dir="ltr">Zswapped</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">dirty_kb</code></td>
+<td><code translate="no" dir="ltr">Dirty</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">writeback_kb</code></td>
+<td><code translate="no" dir="ltr">Writeback</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">anon_pages_kb</code></td>
+<td><code translate="no" dir="ltr">AnonPages</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">mapped_kb</code></td>
+<td><code translate="no" dir="ltr">Mapped</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">shmem_kb</code></td>
+<td><code translate="no" dir="ltr">Shmem</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">k_reclaimable_kb</code></td>
+<td><code translate="no" dir="ltr">KReclaimable</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">slab_kb</code></td>
+<td><code translate="no" dir="ltr">Slab</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">s_reclaimable_kb</code></td>
+<td><code translate="no" dir="ltr">SReclaimable</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">s_unreclaim_kb</code></td>
+<td><code translate="no" dir="ltr">SUnreclaim</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">kernel_stack_kb</code></td>
+<td><code translate="no" dir="ltr">KernelStack</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">shadow_call_stack_kb</code></td>
+<td><code translate="no" dir="ltr">ShadowCallStack</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">page_tables_kb</code></td>
+<td><code translate="no" dir="ltr">PageTables</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">sec_page_tables_kb</code></td>
+<td><code translate="no" dir="ltr">SecPageTables</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">nfs_unstable_kb</code></td>
+<td><code translate="no" dir="ltr">NFS_Unstable</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">bounce_kb</code></td>
+<td><code translate="no" dir="ltr">Bounce</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">writeback_tmp_kb</code></td>
+<td><code translate="no" dir="ltr">WritebackTmp</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">commit_limit_kb</code></td>
+<td><code translate="no" dir="ltr">CommitLimit</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">committed_as_kb</code></td>
+<td><code translate="no" dir="ltr">Committed_AS</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">vmalloc_total_kb</code></td>
+<td><code translate="no" dir="ltr">VmallocTotal</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">vmalloc_used_kb</code></td>
+<td><code translate="no" dir="ltr">VmallocUsed</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">vmalloc_chunk_kb</code></td>
+<td><code translate="no" dir="ltr">VmallocChunk</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">percpu_kb</code></td>
+<td><code translate="no" dir="ltr">Percpu</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">hardware_corrupted_kb</code></td>
+<td><code translate="no" dir="ltr">HardwareCorrupted</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">anon_huge_pages_kb</code></td>
+<td><code translate="no" dir="ltr">AnonHugePages</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">shmem_huge_pages_kb</code></td>
+<td><code translate="no" dir="ltr">ShmemHugePages</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">shmem_pmd_mapped_kb</code></td>
+<td><code translate="no" dir="ltr">ShmemPmdMapped</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">file_huge_pages_kb</code></td>
+<td><code translate="no" dir="ltr">FileHugePages</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">file_pmd_mapped_kb</code></td>
+<td><code translate="no" dir="ltr">FilePmdMapped</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">cma_total_kb</code></td>
+<td><code translate="no" dir="ltr">CmaTotal</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">cma_free_kb</code></td>
+<td><code translate="no" dir="ltr">CmaFree</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">unaccepted_kb</code></td>
+<td><code translate="no" dir="ltr">Unaccepted</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">balloon_kb</code></td>
+<td><code translate="no" dir="ltr">Balloon</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">huge_pages_total</code></td>
+<td><code translate="no" dir="ltr">HugePages_Total</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Pages</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">huge_pages_free</code></td>
+<td><code translate="no" dir="ltr">HugePages_Free</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Pages</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">huge_pages_rsvd</code></td>
+<td><code translate="no" dir="ltr">HugePages_Rsvd</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Pages</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">huge_pages_surp</code></td>
+<td><code translate="no" dir="ltr">HugePages_Surp</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Pages</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">hugepagesize_kb</code></td>
+<td><code translate="no" dir="ltr">Hugepagesize</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">hugetlb_kb</code></td>
+<td><code translate="no" dir="ltr">Hugetlb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">direct_map_4k_kb</code></td>
+<td><code translate="no" dir="ltr">DirectMap4k</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">direct_map_2m_kb</code></td>
+<td><code translate="no" dir="ltr">DirectMap2M</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">direct_map_4m_kb</code></td>
+<td><code translate="no" dir="ltr">DirectMap4M</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">direct_map_1g_kb</code></td>
+<td><code translate="no" dir="ltr">DirectMap1G</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">other_fields</code></td>
+<td>Any unmapped key</td>
+<td><code translate="no" dir="ltr">repeated MemInfoEntry</code></td>
+<td>Entry-dependent</td>
+</tr> </tbody> </table>  </div> <h3 id="process-mem-info">ProcessMemInfo</h3> <p><code translate="no" dir="ltr">ProcessMemInfo</code> reports memory statistics in kilobytes (kB) for a single running Android process, including process identity fields, overall proportional set size (PSS) and dirty or clean totals, and <code translate="no" dir="ltr">summary.*</code> memory category breakdowns:</p> <ul> <li>Each configured package produces one <code translate="no" dir="ltr">ProcessMemInfo</code> entry per running process, or zero entries when the package has no running processes.</li> <li>For a single-process app whose process name equals <code translate="no" dir="ltr">&lt;package_name&gt;</code>, both <code translate="no" dir="ltr">package_name</code> and <code translate="no" dir="ltr">process_name</code> are set to <code translate="no" dir="ltr">&lt;package_name&gt;</code>.</li> <li>For a multiprocess app that uses <code translate="no" dir="ltr">&lt;package_name&gt;:&lt;process_suffix&gt;</code>, <code translate="no" dir="ltr">package_name</code> is set to <code translate="no" dir="ltr">&lt;package_name&gt;</code> and <code translate="no" dir="ltr">process_name</code> is set to <code translate="no" dir="ltr">&lt;process_suffix&gt;</code>.</li> </ul> <div>  <h4 class="showalways" id="view-processmeminfo-fields">View ProcessMemInfo fields</h4> <table> <thead> <tr> <th>Field</th> <th>Type</th> <th>Description</th> </tr> </thead> <tbody> <tr>
+<td><code translate="no" dir="ltr">package_name</code></td>
+<td><code translate="no" dir="ltr">optional string</code></td>
+<td>Android package name owning the process</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">process_name</code></td>
+<td><code translate="no" dir="ltr">optional string</code></td>
+<td>Process name, or <code translate="no" dir="ltr">&lt;process_suffix&gt;</code> after <code translate="no" dir="ltr">:</code> for multiprocess apps</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">uid</code></td>
+<td><code translate="no" dir="ltr">optional uint32</code></td>
+<td>Linux user ID (UID) under which the process runs</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">total_swappable_pss_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Total swappable PSS, in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">total_private_dirty_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Total private dirty memory, in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">total_shared_dirty_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Total shared dirty memory, in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">total_private_clean_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Total private clean memory, in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">total_shared_clean_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Total shared clean memory, in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">summary_java_heap_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Private Java Heap usage (<code translate="no" dir="ltr">summary.java-heap</code>), in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">summary_native_heap_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Private Native Heap usage (<code translate="no" dir="ltr">summary.native-heap</code>), in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">summary_code_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Static code and resource usage (<code translate="no" dir="ltr">summary.code</code>), in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">summary_stack_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Stack memory usage (<code translate="no" dir="ltr">summary.stack</code>), in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">summary_graphics_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Graphics memory usage (<code translate="no" dir="ltr">summary.graphics</code>), in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">summary_private_other_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Other private memory usage (<code translate="no" dir="ltr">summary.private-other</code>), in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">summary_system_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Shared and system memory usage (<code translate="no" dir="ltr">summary.system</code>), in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">summary_total_pss_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Total PSS memory usage (<code translate="no" dir="ltr">summary.total-pss</code>), in kB</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">summary_total_swap_kb</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Total swapped-out memory usage (<code translate="no" dir="ltr">summary.total-swap</code>), in kB</td>
+</tr> </tbody> </table>  </div> <h2 id="example-metrics-configuration">Example metrics configuration</h2> <p>The following <a href="../../write-metrics-configurations">Metrics Configuration Generator (MCG)</a> request samples the memory data source every 60 seconds and reports available system memory alongside per-process memory usage for <code translate="no" dir="ltr">com.android.car</code>:</p> 
+<pre>{
+  "vs_version": "v1.0",
+  "data_sources": [
+    {
+      "name": "MemorySource",
+      "type": {
+        "memory_stats": {
+          "package_names": ["com.android.car"]
+        }
+      }
+    }
+  ],
+  "triggers": [
+    { "name": "EveryMinute", "periodic": { "period_ms": 60000 } }
+  ],
+  "report_configs": [
+    {
+      "name": "MemoryReport",
+      "trigger_names": ["EveryMinute"],
+      "message_builder": {
+        "field_assignments": [
+          {
+            "field_name": "mem_available_kb",
+            "aggregation": { "@type": "none", "expression": "MemorySource.meminfo.mem_available_kb" }
+          },
+          {
+            "field_name": "process_mem_infos",
+            "aggregation": { "@type": "none", "expression": "MemorySource.process_mem_infos" }
+          }
+        ]
+      }
+    }
+  ]
+}
+</pre><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://source.android.com/docs/automotive/sdv/workstreams/telemetry/data-sources/built-in/memory" class="_attribution-link">https://source.android.com/docs/automotive/sdv/workstreams/telemetry/data-sources/built-in/memory</a>
+  </p>
+</div>

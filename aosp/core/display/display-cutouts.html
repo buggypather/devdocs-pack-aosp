@@ -1,4 +1,4 @@
-<h1>Display cutouts</h1>  <p>Android 9 adds support for implementing different types of display cutouts on devices. Display cutouts allow you to create immersive, edge-to-edge experiences while still allowing space for important sensors on the front of devices.</p> <p><img src="https://source.android.com/static/docs/core/display/images/top-center-cutout.png" class="android-image-dark-theme-background" alt="Top center display cutout" width="250px"></p> <p><strong>Figure 1.</strong> Top center display cutout</p> <p>Android 9 supports the following types of cutouts:</p> <ul> <li>Top center: Cutout at the center of the top edge</li> <li>Top uncentered: Cutout may be in the corner or slightly off-center</li> <li>Bottom: Cutout at the bottom</li> <li>Dual: One cutout on top and one on the bottom</li> </ul> <h2 id="examples_and_source">Examples and source</h2> <p>The following window manager code at <a href="https://android.googlesource.com/platform/frameworks/base/+/android17-release/services/core/java/com/android/server/policy/PhoneWindowManager.java">PhoneWindowManager.java</a> shows how display frames are inset to the safe area when <code translate="no" dir="ltr">LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS</code> is not set.</p> 
+<h1>Display cutouts</h1>  <p>Android 9 adds support for implementing different types of display cutouts on devices. Display cutouts allow you to create immersive, edge-to-edge experiences while still allowing space for important sensors on the front of devices.</p> <p><img src="https://source.android.com/static/docs/core/display/images/top-center-cutout.png" class="android-image-dark-theme-background" alt="Top center display cutout" width="250px"></p> <p><strong>Figure 1.</strong> Top center display cutout</p> <p>Android 9 supports the following types of cutouts:</p> <ul> <li>Top center: Cutout at the center of the top edge</li> <li>Top uncentered: Cutout may be in the corner or slightly off-center</li> <li>Bottom: Cutout at the bottom</li> <li>Dual: One cutout on top and one on the bottom</li> </ul> <h2 id="examples_and_source">Examples and source</h2> <p>The following window manager code at <a href="https://android.googlesource.com/platform/frameworks/base/+/android17-qpr2-release/services/core/java/com/android/server/policy/PhoneWindowManager.java">PhoneWindowManager.java</a> shows how display frames are inset to the safe area when <code translate="no" dir="ltr">LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS</code> is not set.</p> 
 <pre>// Ensure that windows with a DEFAULT or NEVER display cutout mode are laid out in
 // the cutout safe zone.
 if (cutoutMode != LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS) {
@@ -45,7 +45,7 @@ if (cutoutMode != LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS) {
     // cutout.
     df.intersectUnchecked(displayCutoutSafeExceptMaybeBars);
 }
-</pre> <p>SystemUI renders in the cutout area, and needs to determine where it can draw. <a href="https://android.googlesource.com/platform/frameworks/base/+/android17-release/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarView.java">PhoneStatusBarView.java</a> provides an example of a view that determines where the display cutout is, how big it is, and whether or not the inset from the nav bar avoids the cutout area.</p> <p>By overriding <code translate="no" dir="ltr">onApplyWindowInsets()</code>, a view can determine where the cutout is and update its layout accordingly.</p> 
+</pre> <p>SystemUI renders in the cutout area, and needs to determine where it can draw. <a href="https://android.googlesource.com/platform/frameworks/base/+/android17-qpr2-release/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarView.java">PhoneStatusBarView.java</a> provides an example of a view that determines where the display cutout is, how big it is, and whether or not the inset from the nav bar avoids the cutout area.</p> <p>By overriding <code translate="no" dir="ltr">onApplyWindowInsets()</code>, a view can determine where the cutout is and update its layout accordingly.</p> 
 <pre>@Override
     public WindowInsets onApplyWindowInsets(WindowInsets insets) {
         if (updateOrientationAndCutout(mLastOrientation)) {
@@ -85,8 +85,8 @@ config_fillMainBuiltinDisplayCutout
 </code> </td> <td>
 <p>A boolean value that determines whether to draw the cutout path (defined above) in software. Can be used to emulate a cutout, or to fill in a physical cutout to achieve anti-aliasing.</p> <p>If true, <code translate="no" dir="ltr">config_mainBuiltInDisplayCutout</code> is filled in black.</p>
 </td> </tr> </tbody> </table> <p>See these <code translate="no" dir="ltr">dimens</code> files for the default definitions:</p> <ul> <li>
-<a href="https://android.googlesource.com/platform/frameworks/base/+/android17-release/core/res/res/values-land/dimens.xml"><code translate="no" dir="ltr">core/res/res/values-land/dimens.xml</code></a> </li> <li>
-<a href="https://android.googlesource.com/platform/frameworks/base/+/android17-release/core/res/res/values/dimens.xml"><code translate="no" dir="ltr">core/res/res/values/dimens.xml</code></a> </li> </ul> <p>Example overlay for an emulated cutout:</p> 
+<a href="https://android.googlesource.com/platform/frameworks/base/+/android17-qpr2-release/core/res/res/values-land/dimens.xml"><code translate="no" dir="ltr">core/res/res/values-land/dimens.xml</code></a> </li> <li>
+<a href="https://android.googlesource.com/platform/frameworks/base/+/android17-qpr2-release/core/res/res/values/dimens.xml"><code translate="no" dir="ltr">core/res/res/values/dimens.xml</code></a> </li> </ul> <p>Example overlay for an emulated cutout:</p> 
 <pre>&lt;resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2"&gt;
 
     &lt;!-- The bounding path of the cutout region of the main built-in display.
@@ -127,7 +127,7 @@ config_fillMainBuiltinDisplayCutout
     &lt;dimen name="quick_qs_total_height"&gt;176dp&lt;/dimen&gt;
 
 &lt;/resources&gt;
-</pre> <h2 id="validation">Validation</h2> <p>To validate your implementation of display cutouts, run the CTS tests at <a href="https://android.googlesource.com/platform/cts/+/android17-release/tests/framework/base/windowmanager/src/android/server/wm">tests/framework/base/windowmanager/src/android/server/wm</a>.</p><div class="_attribution">
+</pre> <h2 id="validation">Validation</h2> <p>To validate your implementation of display cutouts, run the CTS tests at <a href="https://android.googlesource.com/platform/cts/+/android17-qpr2-release/tests/framework/base/windowmanager/src/android/server/wm">tests/framework/base/windowmanager/src/android/server/wm</a>.</p><div class="_attribution">
   <p class="_attribution-p">
     &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
     <a href="https://source.android.com/docs/core/display/display-cutouts" class="_attribution-link">https://source.android.com/docs/core/display/display-cutouts</a>

@@ -37,7 +37,7 @@ adb shell dmctl table userdata
 <pre>
 Targets in the device-mapper table for userdata:
 0-4194304: default-key, aes-xts-plain64 - 0 252:2 0 3 allow_discards sector_size:4096 iv_large_sectors
-</pre> <p> If you overrode the default encryption settings by setting the <code translate="no" dir="ltr">metadata_encryption</code> option in the device's <code translate="no" dir="ltr">fstab</code>, then the output differs slightly from the above. For example, if you enabled <a href="../features/encryption/adiantum">Adiantum encryption</a>, then the third field is <code translate="no" dir="ltr">xchacha12,aes-adiantum-plain64</code> instead of <code translate="no" dir="ltr">aes-xts-plain64</code>. </p> <p> Next, run <a href="https://android.googlesource.com/platform/test/vts-testcase/kernel/+/refs/heads/android17-release/encryption/">vts_kernel_encryption_test</a> to verify the correctness of metadata encryption and FBE: </p> 
+</pre> <p> If you overrode the default encryption settings by setting the <code translate="no" dir="ltr">metadata_encryption</code> option in the device's <code translate="no" dir="ltr">fstab</code>, then the output differs slightly from the above. For example, if you enabled <a href="../features/encryption/adiantum">Adiantum encryption</a>, then the third field is <code translate="no" dir="ltr">xchacha12,aes-adiantum-plain64</code> instead of <code translate="no" dir="ltr">aes-xts-plain64</code>. </p> <p> Next, run <a href="https://android.googlesource.com/platform/test/vts-testcase/kernel/+/refs/heads/android17-qpr2-release/encryption/">vts_kernel_encryption_test</a> to verify the correctness of metadata encryption and FBE: </p> 
 <pre>
 atest vts_kernel_encryption_test
 </pre> <p>or:</p> 

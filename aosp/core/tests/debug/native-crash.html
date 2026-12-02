@@ -156,7 +156,7 @@ backtrace:
       #01 pc 0000000000003234  /system/bin/crasher64 (thread_callback+44)
       #02 pc 00000000000e2044  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+36)
       #03 pc 0000000000083de0  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64)
-</pre> <p> You can distinguish execute-only memory violations from other crashes by the cause line. </p> <p> You can reproduce an instance of this type of crash using <code translate="no" dir="ltr">crasher xom</code>. </p> <h2 id="fdsan">Error detected by fdsan</h2> <p> Android's fdsan file descriptor sanitizer helps catch common mistakes with file descriptors such as use-after-close and double-close. See the <a href="https://android.googlesource.com/platform/bionic/+/android17-release/docs/fdsan.md">fdsan documentation</a> for more details about debugging (and avoiding) this class of errors. </p> 
+</pre> <p> You can distinguish execute-only memory violations from other crashes by the cause line. </p> <p> You can reproduce an instance of this type of crash using <code translate="no" dir="ltr">crasher xom</code>. </p> <h2 id="fdsan">Error detected by fdsan</h2> <p> Android's fdsan file descriptor sanitizer helps catch common mistakes with file descriptors such as use-after-close and double-close. See the <a href="https://android.googlesource.com/platform/bionic/+/android17-qpr2-release/docs/fdsan.md">fdsan documentation</a> for more details about debugging (and avoiding) this class of errors. </p> 
 <pre>
 pid: 32315, tid: 32315, name: crasher64  &gt;&gt;&gt; crasher64 &lt;&lt;&lt;
 signal 35 (), code -1 (SI_QUEUE), fault addr --------

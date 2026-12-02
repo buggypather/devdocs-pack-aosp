@@ -81,6 +81,46 @@ if (binder != nullptr) {
 if (!remoteFrozen.load()) {
     // dispatch callback to remote process
 }
+</pre></section> <section><p class="_code-tab"><strong>NDK</strong></p>
+<p>For native code using NDK APIs (API level 37+):</p> 
+<pre data-language="">#include &lt;android/binder_auto_utils.h&gt;
+#include &lt;android/binder_ibinder.h&gt;
+#include &lt;atomic&gt;
+
+// The binder token of the remote process
+AIBinder* binder; // = ... get binder from elsewhere
+
+// Keep track of frozen state
+std::atomic&lt;bool&gt; remoteFrozen = false;
+
+// Callback function for frozen state changes
+void onFrozenStateChanged(void* cookie, bool frozen) {
+    std::atomic&lt;bool&gt;* remoteFrozenPtr =
+            static_cast&lt;std::atomic&lt;bool&gt;*&gt;(cookie);
+    remoteFrozenPtr-&gt;store(frozen);
+}
+
+// Callback function for unlink (remote death)
+void onBinderUnlinked(void* /*cookie*/) {
+    // For the purpose of this example, this callback does nothing
+}
+
+// Create frozen state change callback
+ndk::ScopedAIBinder_FrozenStateChangeCallback frozenStateChangeCallback(
+        AIBinder_FrozenStateChangeCallback_new(
+                onFrozenStateChanged, onBinderUnlinked));
+
+// Register frozen state change callback
+binder_status_t status = AIBinder_addFrozenStateChangeCallback(
+        binder, frozenStateChangeCallback.get(), &amp;remoteFrozen);
+if (status != STATUS_OK) {
+    // handle error, e.g. binder driver might not be available
+}
+
+// When dispatching callbacks to the remote process, pause dispatch if frozen:
+if (!remoteFrozen.load()) {
+    // dispatch callback to remote process
+}
 </pre></section> </div> <h2 id="use-remotecallbacklist">Use RemoteCallbackList</h2> <p>The <a href="https://developer.android.com/reference/android/os/RemoteCallbackList"><code translate="no" dir="ltr">RemoteCallbackList</code></a> class is a helper for managing lists of <code translate="no" dir="ltr">IInterface</code> callbacks that remote processes register. This class automatically handles binder death notifications and provides options for handling callbacks to frozen apps.</p> <p>When building <code translate="no" dir="ltr">RemoteCallbackList</code>, you can specify a frozen callee policy:</p> <ul> <li>
 <code translate="no" dir="ltr">FROZEN_CALLEE_POLICY_DROP</code>: Callbacks to frozen apps are silently dropped. Use this policy when events that happened while the app was cached aren't important to the app, for example, real-time sensor events.</li> <li>
 <code translate="no" dir="ltr">FROZEN_CALLEE_POLICY_ENQUEUE_MOST_RECENT</code>: If multiple callbacks are broadcast while an app is frozen, only the most recent one is enqueued and delivered when the app is unfrozen. This is useful for state-based callbacks where only the most recent state update matters, for example, a callback notifying the app of the current media volume.</li> <li>

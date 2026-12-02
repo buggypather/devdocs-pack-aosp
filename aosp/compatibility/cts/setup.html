@@ -33,7 +33,7 @@
 </li> <li>Rename the <code translate="no" dir="ltr">CtsShimPriv.apk</code> to <code translate="no" dir="ltr">CtsShimPrivPrebuilt.apk</code>
 </li> </ol>
 </li> <li>
-<p>If your device reports more than one secure element:</p> <ol> <li>Download <a href="https://android.googlesource.com/platform/cts/+/android17-release/tests/tests/secure_element/sample_applet/uicc"><code translate="no" dir="ltr">google-cardlet.cap</code></a>.</li> <li>Copy the downloaded file to <code translate="no" dir="ltr">/data/uicc/cardlets/</code>. 
+<p>If your device reports more than one secure element:</p> <ol> <li>Download <a href="https://android.googlesource.com/platform/cts/+/android17-qpr2-release/tests/tests/secure_element/sample_applet/uicc"><code translate="no" dir="ltr">google-cardlet.cap</code></a>.</li> <li>Copy the downloaded file to <code translate="no" dir="ltr">/data/uicc/cardlets/</code>. 
 </li> </ol>
 </li> <li><p>If your device reports more than one secure element, install the sample applet into the embedded Secure Element (eSE) of the DUT or into the SIM card used by the DUT. For more information, see <a href="secure-element">CTS test for Secure Element</a>.</p></li> <li><p>If your device doesn't have an embedded screen, connect a screen to the device.</p></li> <li>
 <p>If the device has a memory card slot, plug in an empty SD card. Use an SD card that supports an ultra high speed (UHS) bus with SDHC or SDXC capacity or a card with speed class 10 or better to verify that it can pass the CTS.</p> <aside class="warning"><strong>Warning:</strong><span> CTS might modify or erase data on the SD card plugged into the device.</span></aside>
@@ -69,7 +69,7 @@
 <pre>adb shell getprop ro.build.version.sdk
 </pre>
 </li> <li>
-<p>Follow the instructions in the <a href="https://android.googlesource.com/platform/cts/+/android17-release/tools/mcts/download_mcts.sh"><code translate="no" dir="ltr">download_mcts.sh</code> script</a> to download the Mainline CTS files.</p> <p>The download takes at least 10 minutes, depending on your network speed.</p>
+<p>Follow the instructions in the <a href="https://android.googlesource.com/platform/cts/+/android17-qpr2-release/tools/mcts/download_mcts.sh"><code translate="no" dir="ltr">download_mcts.sh</code> script</a> to download the Mainline CTS files.</p> <p>The download takes at least 10 minutes, depending on your network speed.</p>
 </li> </ol> <h2 id="shim-packages-table">Shim packages</h2> <p>The following table lists the packages available for each device version and architecture:</p> <table> <tr> <th style="width:20%">Device Version</th> <th colspan="2">Packages (if APEX supported)</th> <th colspan="2">Packages (if APEX isn't supported)</th> </tr> <tr> <th> </th> <th>ARM </th> <th>x86 </th> <th>ARM </th> <th>x86 </th> </tr> <tr> <td>Android 17 </td> <td>
 <a href="https://android.googlesource.com/platform/system/apex/+/refs/heads/android17-release/shim/prebuilts/arm/com.android.apex.cts.shim.v1.apex"> <code translate="no" dir="ltr">17-arm-release</code></a> </td> <td>
 <a href="https://android.googlesource.com/platform/system/apex/+/refs/heads/android17-release/shim/prebuilts/x86/com.android.apex.cts.shim.v1.apex"><code translate="no" dir="ltr">
