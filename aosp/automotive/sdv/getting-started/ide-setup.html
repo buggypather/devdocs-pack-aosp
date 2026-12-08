@@ -1,7 +1,7 @@
 <h1>Set up an IDE for SDV development</h1>  <p><a href="https://developer.android.com/studio/platform">Android Studio for Platform (ASfP)</a> is the recommended integrated development environment (IDE) for Android Automotive OS (AAOS) software-defined vehicle (SDV) platform development. ASfP supports all languages that the AAOS SDV platform uses, including Rust for SDV service bundles.</p> <p>This page covers only the SDV-specific setup. For more information about general ASfP features and workflows, see <a href="https://developer.android.com/studio/platform">Android Studio for Platform</a>.</p> <p>ASfP runs only on 64-bit Linux with x86-64 CPUs. You can install it on a local or self-managed Linux workstation, or launch a prebuilt Android 17 cloud workstation on Google Cloud Workstations where ASfP (<code translate="no" dir="ltr">~/Workspace/asfp-project</code>), Cuttlefish, <code translate="no" dir="ltr">vsidlc</code>, and compiled dual-VM targets at <code translate="no" dir="ltr">~/Workspace/aaos-26q2</code> come preconfigured. For more information, see <a href="development-environment/cloud">Cloud development</a>.</p> <h2 id="install-asp">Install ASfP</h2> <p>ASfP defaults to a 30 GB maximum heap size. Indexing a platform checkout uses a lot of memory, especially when you also run multi-VM Cuttlefish devices on the same machine. Keep your project scoped to the directories you work on, and adjust the maximum heap size in the ASfP memory settings if needed.</p> <p>ASfP supports automatic in-IDE updates. For more information, see <a href="https://developer.android.com/studio/platform/install#updating">Update Android Studio for Platform</a>. For more information about downloading and installing ASfP and checking the system requirements, see <a href="https://developer.android.com/studio/platform/install">Install Android Studio for Platform</a>.</p> <h2 id="setup-project">Create an SDV project</h2> <p>Initialize, sync, and build your AAOS SDV checkout before you start. For more information about setting up your checkout, see <a href="code-location">Code location</a> and <a href="build">Download, build, and run</a>.</p> <p>To create an SDV project, follow these steps:</p> <ol> <li>Create a new project in ASfP and select the root of your AAOS SDV checkout as the repository checkout. For more information about the wizard steps, see <a href="https://developer.android.com/studio/platform/projects/create-project">Create or import a project</a>.</li> <li>After ASfP creates the project, select <strong>ASfP &gt; Project &gt; Open Config</strong> to open the <code translate="no" dir="ltr">.asfp-project</code> file.</li> <li>
-<p>Replace the contents of the file with the following example, and then set <code translate="no" dir="ltr">repo</code> to the path of your checkout:</p> 
+<p>Replace the contents of the file with the following example, and then set <code translate="no" dir="ltr">repo</code> to the path of your checkout (replace <code translate="no" dir="ltr">aosp_cf_x86_64_sdv_core-aosp_current-userdebug</code> with <code translate="no" dir="ltr">sdv_core_cf-aosp_current-userdebug</code> on Android 17):</p> 
 <pre>repo: /path/to/sdv_source
-lunch: sdv_core_cf-aosp_current-userdebug
+lunch: aosp_cf_x86_64_sdv_core-aosp_current-userdebug
 directories:
   include:
     -   system/software_defined_vehicle/samples
@@ -9,36 +9,112 @@ other_languages:
   -   rust
 </pre>
 </li> <li>
-<p>Update <code translate="no" dir="ltr">lunch</code> and <code translate="no" dir="ltr">directories</code> for the area you work on. To keep indexing and sync fast, include only the directories you actively modify. The following table lists common SDV targets and directories:</p> <table> <thead> <tr> <th style="text-align: left">SDV development focus</th> <th style="text-align: left">
-<code translate="no" dir="ltr">lunch</code> target</th> <th style="text-align: left">Recommended <code translate="no" dir="ltr">directories</code>
-</th> </tr> </thead> <tbody> <tr> <td style="text-align: left"><strong>SDV service bundles</strong></td> <td style="text-align: left"><code translate="no" dir="ltr">sdv_core_cf-aosp_current-userdebug</code></td> <td style="text-align: left">Your service catalog and bundle directory, such as <code translate="no" dir="ltr">system/software_defined_vehicle/samples</code>
-</td> </tr> <tr> <td style="text-align: left"><strong>SDV Core platform integration</strong></td> <td style="text-align: left"><code translate="no" dir="ltr">sdv_core_cf-aosp_current-userdebug</code></td> <td style="text-align: left">
-<code translate="no" dir="ltr">system/software_defined_vehicle/middleware</code>, <code translate="no" dir="ltr">system/software_defined_vehicle/automotive_services</code>, <code translate="no" dir="ltr">device/google/sdv</code>
-</td> </tr> <tr> <td style="text-align: left"><strong>SDV Gateway on SDV IVI</strong></td> <td style="text-align: left"><code translate="no" dir="ltr">sdv_ivi_cf-aosp_current-userdebug</code></td> <td style="text-align: left">
-<code translate="no" dir="ltr">system/software_defined_vehicle/sdv_gateway</code>, <code translate="no" dir="ltr">system/software_defined_vehicle/samples/sdv_gateway</code>, <code translate="no" dir="ltr">packages/services/Car</code>
-</td> </tr> <tr> <td style="text-align: left"><strong>Display Safety on SDV Media</strong></td> <td style="text-align: left"><code translate="no" dir="ltr">sdv_media_har_cf-aosp_current-userdebug</code></td> <td style="text-align: left">
-<code translate="no" dir="ltr">packages/services/display_safety</code>, <code translate="no" dir="ltr">device/google/sdv_display_safety</code>
-</td> </tr> <tr> <td style="text-align: left"><strong>Display Safety on SDV IVI</strong></td> <td style="text-align: left"><code translate="no" dir="ltr">sdv_ivi_cf_ds-aosp_current-userdebug</code></td> <td style="text-align: left">
-<code translate="no" dir="ltr">packages/apps/Car/DriverUI</code>, <code translate="no" dir="ltr">packages/services/display_safety/service</code>
-</td> </tr> </tbody> </table> <p>If your checkout uses a <code translate="no" dir="ltr">trunk_staging</code> manifest, replace <code translate="no" dir="ltr">-aosp_current-userdebug</code> with <code translate="no" dir="ltr">-trunk_staging-userdebug</code>. To browse native platform code as well, add <code translate="no" dir="ltr">cpp</code> to <code translate="no" dir="ltr">other_languages</code>. For more information about all configuration options, see <a href="https://developer.android.com/studio/platform/projects#configuration-parameters">Configuration parameters</a>.</p>
+<p>Update <code translate="no" dir="ltr">lunch</code> and <code translate="no" dir="ltr">directories</code> for the area you work on. To keep indexing and sync fast, include only the directories you actively modify. The following table lists common SDV targets and directories by release:</p> <table> <thead> <tr> <th>SDV development focus</th> <th> <code translate="no" dir="ltr">lunch</code> target (Android 17 QPR2 and higher) </th> <th> <code translate="no" dir="ltr">lunch</code> target (Android 17) </th> <th>Recommended <code translate="no" dir="ltr">directories</code>
+</th> </tr> </thead> <tbody> <tr> <td>SDV service bundles</td> <td><code translate="no" dir="ltr">aosp_cf_x86_64_sdv_core-aosp_current-userdebug</code></td> <td><code translate="no" dir="ltr">sdv_core_cf-aosp_current-userdebug</code></td> <td> Your service catalog and bundle directory, such as <code translate="no" dir="ltr">system/software_defined_vehicle/samples</code> </td> </tr> <tr> <td>SDV Core platform integration</td> <td><code translate="no" dir="ltr">aosp_cf_x86_64_sdv_core-aosp_current-userdebug</code></td> <td><code translate="no" dir="ltr">sdv_core_cf-aosp_current-userdebug</code></td> <td> <code translate="no" dir="ltr">system/software_defined_vehicle/middleware</code>, <code translate="no" dir="ltr">system/software_defined_vehicle/automotive_services</code>, <code translate="no" dir="ltr">device/google/sdv</code> </td> </tr> <tr> <td>SDV Gateway on SDV IVI</td> <td> <code translate="no" dir="ltr">aosp_cf_x86_64_auto_sdv-aosp_current-userdebug</code> (or <code translate="no" dir="ltr">sdv_ivi_cf-aosp_current-userdebug</code>) </td> <td><code translate="no" dir="ltr">sdv_ivi_cf-aosp_current-userdebug</code></td> <td> <code translate="no" dir="ltr">system/software_defined_vehicle/sdv_gateway</code>, <code translate="no" dir="ltr">system/software_defined_vehicle/samples/sdv_gateway</code>, <code translate="no" dir="ltr">packages/services/Car</code> </td> </tr> <tr> <td>Display Safety on SDV Media</td> <td><code translate="no" dir="ltr">aosp_cf_x86_64_sdv_media-aosp_current-userdebug</code></td> <td><code translate="no" dir="ltr">sdv_media_har_cf-aosp_current-userdebug</code></td> <td> <code translate="no" dir="ltr">packages/services/display_safety</code>, <code translate="no" dir="ltr">device/google/sdv</code>, <code translate="no" dir="ltr">device/google/sdv_display_safety</code> </td> </tr> <tr> <td>Display Safety on SDV IVI</td> <td> <code translate="no" dir="ltr">aosp_cf_x86_64_auto_sdv-aosp_current-userdebug</code> (or <code translate="no" dir="ltr">sdv_ivi_cf-aosp_current-userdebug</code>) </td> <td><code translate="no" dir="ltr">sdv_ivi_cf_ds-aosp_current-userdebug</code></td> <td> <code translate="no" dir="ltr">packages/apps/Car/DriverUI</code>, <code translate="no" dir="ltr">packages/services/display_safety/service</code> </td> </tr> </tbody> </table> <p>To browse native platform code as well, add <code translate="no" dir="ltr">cpp</code> to <code translate="no" dir="ltr">other_languages</code>. For more information about all configuration options, see <a href="https://developer.android.com/studio/platform/projects#configuration-parameters">Configuration parameters</a>.</p>
 </li> <li><p>To apply your changes, select <strong>ASfP &gt; Sync &gt; Sync Project</strong>. For more information about sync modes (Full Sync, Partial Sync, and No-Build Sync) and exporting or importing shareable <code translate="no" dir="ltr">.asfp-project</code> templates for your team, see <a href="https://developer.android.com/studio/platform/projects#sync-modes">Sync modes and Soong tool window</a> and <a href="https://developer.android.com/studio/platform/projects#project-templates">Shareable project templates (export and import)</a>.</p></li> </ol> <h2 id="build-deploy-apex">Deploy SDV service bundles</h2> <p>ASfP includes an SDV plugin that deploys an APEX containing your service bundles directly to a running SDV device. The plugin is disabled by default. To use it, enable the SDV plugin in <strong>Settings &gt; Plugins</strong>. For more information about APEX packaging, see <a href="../core-areas/vsidl/create-apex">Build and deploy service bundles</a>.</p> <p>How you deploy depends on whether the APEX is already on the device:</p> <ul> <li>
-<strong>If the APEX is already installed</strong>, you can deploy your changes directly from ASfP.</li> <li>
-<strong>If the APEX is new</strong>, you must rebuild and relaunch the system image first, or use a system image that includes the key used to sign the APEX. After that, you can deploy from ASfP.</li> </ul> <p>To deploy a service bundle APEX, follow these steps:</p> <ol> <li>Start your SDV device with the Cuttlefish plugin. For more information, see <a href="#cuttlefish-plugin">Run SDV devices on Cuttlefish</a>.</li> <li>Open the <code translate="no" dir="ltr">apex/Android.bp</code> file of your service bundle and click the <strong>Run</strong> icon in the gutter next to the <code translate="no" dir="ltr">apex {</code> block.</li> <li>In the menu that opens, select <strong>Run 'Deploy <var translate="no">APEX_NAME</var>'</strong>. You can also build the APEX without deploying it or change the run configuration from the same menu.</li> </ol> <h2 id="cuttlefish-plugin">Run SDV devices on Cuttlefish</h2> <p>ASfP includes a Cuttlefish plugin that creates and runs local Cuttlefish devices. The plugin needs the Cuttlefish host orchestrator. If the host orchestrator isn't available, ASfP shows instructions for setting it up.</p> <p>To create an SDV device, follow these steps:</p> <ol> <li>Select <strong>Tools &gt; Device Manager</strong>, click <strong>+</strong>, and select <strong>Create Cuttlefish Device</strong>.</li> <li>To create a multi-VM setup, select <strong>From canonical configuration</strong> and create or import a configuration for your setup, such as SDV Core with SDV IVI, or SDV Media with SDV IVI for Display Safety. To create a single VM, select <strong>From local Android source tree checkout</strong> instead.</li> </ol> <p>To view all VM displays on a single screen and access additional device options, use the <strong>Cuttlefish</strong> tool window. To open it, select the <strong>...</strong> icon in the side panel and select <strong>Cuttlefish</strong>, or search for <strong>Cuttlefish</strong> in <strong>Help &gt; Find Action</strong>. You can also view individual displays in <strong>Running Devices</strong>. Because SDV Core runs without a display, use <strong>Logcat</strong> and the <strong>Terminal</strong> to inspect it.</p> <h2 id="debug-test">Debug and test</h2> <p>ASfP includes a built-in LLDB debugger for C++ and Rust code. For more information about debugging and testing in ASfP, see <a href="https://developer.android.com/studio/platform/debug">Debug platform code</a>, <a href="https://developer.android.com/studio/platform/debug#rust-debugging">Debug Rust code</a>, <a href="https://developer.android.com/studio/platform/test">Test platform code with atest</a>, and <a href="https://developer.android.com/studio/platform/test#debug-native-test">Debug cc_test and rust_test targets under LLDB</a>.</p> <p>When you attach the debugger to a service bundle, attach to the process that hosts it. Process names use the <code translate="no" dir="ltr">&lt;bundle_name&gt;:&lt;instance_name&gt;</code> format, such as <code translate="no" dir="ltr">OrchestratorSampleRustServiceBundle:sample-main-no-conditions</code>. The following command lists matching processes and their process IDs:</p> 
+<strong>If the APEX is already installed</strong>, you can deploy your changes directly from ASfP (ASfP APEX deploys update preinstalled <code translate="no" dir="ltr">/product/apex/</code> bundles).</li> <li>
+<strong>If the APEX is new</strong>, push it first with <code translate="no" dir="ltr">adb remount -R</code> (on Android 17 QPR2 and higher), rebuild and relaunch the system image, or use a system image that preinstalls the key used to sign the APEX. After that, you can deploy from ASfP.</li> </ul> <p>To deploy a service bundle APEX, follow these steps:</p> <ol> <li>Start your SDV device with the Cuttlefish plugin. For more information, see <a href="#cuttlefish-plugin">Run SDV devices on Cuttlefish</a>.</li> <li>Open the <code translate="no" dir="ltr">Android.bp</code> file containing your service bundle's <code translate="no" dir="ltr">apex</code> module (<code translate="no" dir="ltr">generated/apex/&lt;apex_name&gt;/Android.bp</code> on Android 17 QPR2 and higher, or <code translate="no" dir="ltr">apex/Android.bp</code> on Android 17) and click the <strong>Run</strong> icon in the gutter next to the <code translate="no" dir="ltr">apex {</code> block.</li> <li>In the menu that opens, select <strong>Run 'Deploy <var translate="no">APEX_NAME</var>'</strong>. You can also build the APEX without deploying it or change the run configuration from the same menu.</li> </ol> <h2 id="cuttlefish-plugin">Run SDV devices on Cuttlefish</h2> <p>ASfP includes a Cuttlefish plugin that creates and runs local Cuttlefish devices. The plugin needs the Cuttlefish host orchestrator. If the host orchestrator isn't available, ASfP shows instructions for setting it up.</p> <p>To create an SDV device, follow these steps:</p> <ol> <li>Select <strong>Tools &gt; Device Manager</strong>, click <strong>+</strong>, and select <strong>Create Cuttlefish Device</strong>.</li> <li>To create a multi-VM setup, select <strong>From canonical configuration</strong> and create or import a configuration for your setup, such as SDV Core with SDV IVI, or SDV Media with SDV IVI for Display Safety. To create a single VM, select <strong>From local Android source tree checkout</strong> instead.</li> </ol> <p>To view all VM displays on a single screen and access additional device options, use the <strong>Cuttlefish</strong> tool window. To open it, select the <strong>...</strong> icon in the side panel and select <strong>Cuttlefish</strong>, or search for <strong>Cuttlefish</strong> in <strong>Help &gt; Find Action</strong>. You can also view individual displays in <strong>Running Devices</strong>. Because SDV Core runs without a display, use <strong>Logcat</strong> and the <strong>Terminal</strong> to inspect it.</p> <h2 id="debug-test">Debug and test</h2> <p>ASfP includes a built-in LLDB debugger for C++ and Rust code. For more information about debugging and testing in ASfP, see <a href="https://developer.android.com/studio/platform/debug">Debug platform code</a>, <a href="https://developer.android.com/studio/platform/debug#rust-debugging">Debug Rust code</a>, <a href="https://developer.android.com/studio/platform/test">Test platform code with atest</a>, and <a href="https://developer.android.com/studio/platform/test#debug-native-test">Debug cc_test and rust_test targets under LLDB</a>.</p> <p>When you attach the debugger to a service bundle, attach to the process that hosts it. Process names use the <code translate="no" dir="ltr">&lt;bundle_name&gt;:&lt;instance_name&gt;</code> format, such as <code translate="no" dir="ltr">OrchestratorSampleRustServiceBundle:sample-main-no-conditions</code>. The following command lists matching processes and their process IDs:</p> 
 <pre>adb shell ps -A | grep &lt;bundle_name&gt;
-</pre> <p>For more information about SDV debugging workflows, such as connecting to multiple devices and viewing logs, see <a href="../workstreams/core/debugging">Debug SDV</a>.</p> <h2 id="vsidl">Edit VSIDL files</h2> <p>ASfP includes the VSIDL Language Server (<code translate="no" dir="ltr">vsidl-lsp</code>). For more information about how to set up your catalog for the language server, see <a href="../core-areas/vsidl/catalog-config">Automatic catalog updates and LSP integration</a>. When your catalog includes a <code translate="no" dir="ltr">CATALOG_UPDATE</code> file, the editor provides the following features for <code translate="no" dir="ltr">.vsidl</code> files:</p> <ul> <li>
-<strong>Live validation</strong>: The editor highlights VSIDL keywords and shows syntax errors, unresolved types, and VSIDLC validation errors in the <strong>Problems</strong> window. For more information about the validation rules and their error codes, see the <a href="../core-areas/vsidl/language-specification">VSIDL language specification</a>.</li> <li>
+</pre> <p>For more information about SDV debugging workflows, such as connecting to multiple devices and viewing logs, see <a href="../workstreams/core/debugging">Debug SDV</a>.</p> <h2 id="vsidl">Edit VSIDL files</h2> <p>ASfP includes the VSIDL Language Server (<code translate="no" dir="ltr">vsidl-lsp</code>), which inspects <code translate="no" dir="ltr">system/software_defined_vehicle/vsidl/language/src/protos/sdv/vsidl/v1/</code> (<code translate="no" dir="ltr">syntax.proto</code>) to detect your checkout's VSIDL grammar automatically. On Android 17 QPR2 and higher, <code translate="no" dir="ltr">vsidl-lsp</code> validates <code translate="no" dir="ltr">apex</code> and <code translate="no" dir="ltr">host</code> (including nested <code translate="no" dir="ltr">vm</code>, <code translate="no" dir="ltr">orchestration</code>, and <code translate="no" dir="ltr">service_bundle_instance</code> <code translate="no" dir="ltr">health</code> and <code translate="no" dir="ltr">qos</code>) system graph blocks in addition to <code translate="no" dir="ltr">service_bundle</code> definitions. For more information about setting up your catalog and system graph, see <a href="../core-areas/vsidl/catalog-config">Automatic catalog updates and LSP integration</a> and <a href="../core-areas/vsidl/system-graph">Define the system graph</a>. When your catalog includes a <code translate="no" dir="ltr">CATALOG_UPDATE</code> file, the editor provides the following features for VSIDL files:</p> <ul> <li>
+<strong>Live validation</strong>: The editor highlights VSIDL keywords and shows syntax errors, unresolved types, and VSIDLC validation errors in the <strong>Problems</strong> window. For more information about the validation rules and their error codes, see <a href="../core-areas/vsidl/language-specification">Language specification</a>.</li> <li>
 <strong>Autocompletion and documentation</strong>: You can press <strong>Ctrl+Space</strong> for keyword, message, service, topic, and channel suggestions, and press <strong>Ctrl+Q</strong> to view documentation comments.</li> <li>
-<strong>Navigation and formatting</strong>: You can press <strong>Ctrl+B</strong> to go to <code translate="no" dir="ltr">.vsidl</code> or <code translate="no" dir="ltr">.proto</code> definitions, <strong>Alt+Shift+F7</strong> to find references, <strong>Ctrl+F12</strong> to view the file structure, and <strong>Ctrl+Alt+L</strong> to format the file.</li> </ul> <h2 id="gemini-agent-context">Add SDV context for AI assistants</h2> <p>ASfP includes AI in Android Studio and a built-in agent with Soong build and <code translate="no" dir="ltr">atest</code> tools. Because <code translate="no" dir="ltr">AGENTS.md</code> files live alongside your source code in version control, you can share the same SDV rules across ASfP's built-in agent and command-line or container-based coding agents that read <code translate="no" dir="ltr">AGENTS.md</code>. When you submit a prompt with a file open in ASfP, the agent loads <code translate="no" dir="ltr">AGENTS.md</code> files from that file's directory and its parent directories (unless a <code translate="no" dir="ltr">GEMINI.md</code> file in the same directory takes precedence), and you can verify active files in the chat panel's <strong>Context</strong> drawer under <strong><code translate="no" dir="ltr">AGENTS.md</code> Files</strong>. For more information, see <a href="https://developer.android.com/studio/platform/intro">Meet Android Studio for Platform</a> and <a href="https://developer.android.com/studio/gemini/agent-files">Customize the agent using AGENTS.md files</a>.</p> <p>The following templates provide starting points for the workflows in <a href="#setup-project">Create an SDV project</a>.</p> <h3 id="agents-service-bundles">SDV service bundles</h3> <p>Place this <code translate="no" dir="ltr">AGENTS.md</code> file in the bundle directory included in <code translate="no" dir="ltr">.asfp-project</code> that encloses your <code translate="no" dir="ltr">catalog/</code>, <code translate="no" dir="ltr">services/</code>, and <code translate="no" dir="ltr">apex/</code> folders. For more information, see <a href="../core-areas/vsidl/generate-middleware">Generate middleware</a>, <a href="../core-areas/vsidl/create-apex">Build and deploy service bundles</a>, <a href="../some-ip-integration/some-ip-mapping">Write a SOME/IP mapping file</a>, and <a href="../workstreams/core/comms-authorization/overview">SDV communications authorization overview</a>.</p> 
-<pre># AAOS SDV service bundle and VSIDL rules
+<strong>Navigation and formatting</strong>: You can press <strong>Ctrl+B</strong> to go to <code translate="no" dir="ltr">.vsidl</code> or <code translate="no" dir="ltr">.proto</code> definitions, <strong>Alt+Shift+F7</strong> to find references, <strong>Ctrl+F12</strong> to view the file structure, and <strong>Ctrl+Alt+L</strong> to format the file.</li> </ul> <h2 id="gemini-agent-context">Add SDV context for AI assistants</h2> <p>ASfP includes AI in Android Studio and a built-in agent with Soong build and <code translate="no" dir="ltr">atest</code> tools. Because <code translate="no" dir="ltr">AGENTS.md</code> files live alongside your source code in version control, you can share the same SDV rules across ASfP's built-in agent and command-line or container-based coding agents that read <code translate="no" dir="ltr">AGENTS.md</code>. When you submit a prompt with a file open in ASfP, the agent loads <code translate="no" dir="ltr">AGENTS.md</code> files from that file's directory and its parent directories (unless a <code translate="no" dir="ltr">GEMINI.md</code> file in the same directory takes precedence), and you can verify active files in the chat panel's <strong>Context</strong> drawer under <strong><code translate="no" dir="ltr">AGENTS.md</code> Files</strong>. For more information, see <a href="https://developer.android.com/studio/platform/intro">Meet Android Studio for Platform</a> and <a href="https://developer.android.com/studio/gemini/agent-files">Customize the agent using AGENTS.md files</a>.</p> <p>The following templates provide starting points for the workflows in <a href="#setup-project">Create an SDV project</a>.</p> <h3 id="agents-service-bundles">SDV service bundles</h3> <p>Place the <code translate="no" dir="ltr">AGENTS.md</code> file matching your Android release in the bundle directory included in <code translate="no" dir="ltr">.asfp-project</code> that encloses your catalog, generated, and service code folders. For more information, see <a href="../core-areas/vsidl/system-graph">Define the system graph</a>, <a href="../core-areas/vsidl/generate-middleware">Generate middleware</a>, <a href="../core-areas/vsidl/create-apex">Build and deploy service bundles</a>, <a href="../some-ip-integration/some-ip-mapping">Write a SOME/IP mapping file</a>, and <a href="../workstreams/core/comms-authorization/overview">SDV communications authorization overview</a>.</p> <h4 id="agents-bundles-latest">Android 17 QPR2 and higher</h4> 
+<pre># AAOS SDV service bundle and VSIDL system graph rules
+
+## Source checkout, build, and test
+- Sync public AOSP from `-b android-latest-release` (`repo init` syncs all SDV
+  repos automatically; pass `-g default,swcar` only when filtering manifest
+  groups with `-g`, and never pass `-b main` on public AOSP because `main`
+  omits SDV repos)
+- Always use 3-part `lunch` targets with `-aosp_current-userdebug` (never 2-part
+  `lunch`): `aosp_cf_x86_64_sdv_core-aosp_current-userdebug` or
+  `aosp_cf_arm64_sdv_core-aosp_current-userdebug` (`_perf` omits sample
+  bundles; `aosp_cf_x86_64_sdv_core_tiny` is the minimal variant)
+- Export a distinct `OUT_DIR` per VM terminal before `source build/envsetup.sh`
+  and `lunch` when building multiple VMs from one checkout, build modules
+  incrementally with Soong (`m &lt;module_name&gt;`, without regenerating
+  `super.img`), and run tests with `atest &lt;TestModuleName&gt;` (`rust_test`,
+  `rust_test_host`, `cc_test`, or `python_test_host`), without creating
+  `Cargo.toml` files or running `cargo`
+- In catalog `Android.bp` files, avoid `defaults` on `rust_protobuf` modules
+  (`vsidlc` uses a regex parser), include each `.proto` file in at most one
+  `rust_protobuf` target, and cover all catalog files in the first `filegroup`
+  (`srcs: ["**/*"]`)
+
+## Protobuf, VSIDL system graph, and SOME/IP mapping conventions
+- Keep `.proto` files limited to `message`, `enum`, and RPC `service` schemas
+  with `sdv/vsidl/v1/annotations.proto` bounds (`variable_type_max_size` on
+  `string`/`bytes` and `repeated_field_max_count` on `repeated` fields; `E511`)
+- Write VSIDL files in TextProto `VsidlEntry` syntax against
+  `system/software_defined_vehicle/vsidl/language/src/protos/sdv/vsidl/v1/syntax.proto`
+  (confirm `repeated Apex apex` is present to verify a 26Q4+ checkout):
+  declare `service_bundle`, `apex` (`service_bundle_manifest`, plus
+  `native_library: "lib&lt;so&gt;"` for C++ `cc_library_shared` bundles), and `host`
+  (containing `vm` blocks with `orchestration` and `service_bundle_instance`
+  entries for `health` and `qos`) so `vsidlc` generates APEX packaging,
+  orchestration, and least-privilege `permissions.textproto` policies
+  automatically; isolate `some_ip_mapping` or `vhal_mapping` rules in dedicated
+  VSIDL files
+- Use `PascalCase` for `service_bundle` names, `snake_case` for
+  `build_cfg.target_name`, a globally unique lowercase `package` with at least
+  four segments (`com.&lt;org&gt;.sdv.&lt;domain&gt;`; never reuse `com.android.sdv.*` or
+  `com.sdv.*`), lowercase dash-case starting with a letter for `topic`,
+  `channel`, and instance names, and an even `capacity &gt;= 2` on every
+  `publisher`
+
+## Code generation, runtime security, and inner-loop deployment
+- Run `vsidlc -c &lt;catalog_dir&gt; -o &lt;output_dir&gt; --services` (or `vsidlc -r &lt;dir&gt;`
+  for recursive `CATALOG_UPDATE` regeneration; inspect `E100`-`E700` codes with
+  `vsidlc --explain &lt;CODE&gt;`): genrule mode is enabled by default (pass
+  `--no-genrule` for static Rust files), Soong rules write under
+  `&lt;output_dir&gt;/generated/{rust,apex,vm,services}` (with the main genrule
+  `Android.bp` at `&lt;output_dir&gt;/generated/rust/Android.bp`, producing generated
+  configs such as `permissions.textproto`, `someip-config.binpb`, and
+  `vsidl-config.binpb` at build time), and modifiable handwritten Rust code is
+  isolated under `--hwc &lt;path&gt;` (default
+  `&lt;output_dir&gt;/hwc/services/&lt;package_path&gt;/&lt;ServiceBundleName&gt;/src/main.rs`) so
+  `vsidlc -p` updates `&lt;output_dir&gt;/generated/` without overwriting `hwc/`
+- Core SDV agents reside on `/system` (`/system/bin/...`; the SOME/IP broker
+  runs as `user system_ext_sdv_someip` and lives in
+  `init.aosp_cf_x86_64_sdv_core.rc` or `init.aosp_cf_arm64_sdv_core.rc`).
+  Default Cuttlefish authorization (`sdv-cf` `-z=permissions_only`) is
+  `PermissionsOnly`: bundles missing `permissions.textproto` are denied at run
+  time unless `sdv.authz.enable=acls_only` is set. Health Monitor VM
+  configuration (`HealthMonitorConfiguration` from
+  `ro.sdv.health_monitor.config_path` or
+  `persist.sdv.health_monitor.config_path`) sets per-agent `binder_timeout_ms`
+  inside `monitored_agent`
+  (`ro.boot.sdv.health_monitor.agent_startup_timeout_sec` was removed). OEM A/B
+  custom partitions (`oem_ab/Android.bp`) pass non-sparse
+  `$OUT/oem_ab_a.img;$OUT/oem_ab_b.img;$OUT/oem_ab_metadata.img` to
+  `cvd create --custom_partition_path`
+- In Rust bundles, wait for publisher or RPC server availability before
+  creating subscribers or clients, stop active tasks in `on_stop`, and run
+  blocking work in `tokio::spawn_blocking`
+- Fast CLI inner-loop deployment on `userdebug`/`eng` builds (without bumping
+  `apex_manifest.json` `version`): run `adb root &amp;&amp; adb remount -R &amp;&amp;
+  adb wait-for-device &amp;&amp; adb root &amp;&amp; adb remount` once on a fresh VM, then on
+  each edit run `m &lt;apex_module&gt; &amp;&amp;
+  adb push $OUT/product/apex/&lt;apex_module&gt;.apex /product/apex/ &amp;&amp; adb reboot`.
+  ASfP gutter deploy updates preinstalled `/product/apex/` bundles (new bundles
+  require `adb remount -R` or a full image build first). Launch Cuttlefish with
+  `sdv-cf create --instance_name=instance1` (or
+  `cvd create --config=sdv_core_instance1`) when running sample bundles, and use
+  `/data/mydir/` plus `sdv_update_manager_client` when verifying staged OTA
+  updates
+</pre> <h4 id="agents-bundles-17">Android 17</h4> 
+<pre># AAOS SDV service bundle and VSIDL rules (Android 17 (26Q2))
 
 ## Build and test
-- When running outside ASfP, export a distinct `OUT_DIR` per VM terminal before
-  `source build/envsetup.sh` and `lunch sdv_core_cf-aosp_current-userdebug` when
-  building multiple VM targets from one checkout, build modules incrementally
-  with Soong (`m &lt;module_name&gt;`, which writes only that module's artifact under
-  `$OUT` without regenerating `super.img`), and run tests with
-  `atest &lt;TestModuleName&gt;` (`rust_test`, `rust_test_host`, `cc_test`, or
-  `python_test_host`), without creating `Cargo.toml` files or running `cargo`
+- Pin Android 17 (26Q2) checkouts with `-b android17-release` (or
+  `android-17.0.0_r1`). When running outside ASfP, export a distinct `OUT_DIR`
+  per VM terminal before `source build/envsetup.sh` and
+  `lunch sdv_core_cf-aosp_current-userdebug` when building multiple VM targets
+  from one checkout, build modules incrementally with Soong (`m &lt;module_name&gt;`,
+  which writes only that module's artifact under `$OUT` without regenerating
+  `super.img`), and run tests with `atest &lt;TestModuleName&gt;` (`rust_test`,
+  `rust_test_host`, `cc_test`, or `python_test_host`), without creating
+  `Cargo.toml` files or running `cargo`
 - In catalog `Android.bp` files, avoid `defaults` on `rust_protobuf` modules
   (`vsidlc` uses a regex parser), include each `.proto` file in at most one
   `rust_protobuf` target, and cover all catalog files in the first `filegroup`
@@ -97,8 +173,8 @@ other_languages:
   `version` &gt;= 1 in `apex_manifest.json`), stage iterative CLI updates on
   `sdv_core_cf` by incrementing `version`, building `m &lt;apex_module&gt;`, running
   `adb root` (passing `-s 0.0.0.0:6520` when multiple VMs run), pushing the
-  APEX to `/data/mydir/`, and invoking
-  `/apex/com.android.sdv.sample.update_manager.client/bin/sdv_update_manager_client`
+  APEX to `/data/mydir/`, and invoking `sdv_update_manager_client` from
+  `/apex/com.android.sdv.sample.update_manager.client/bin/`
   (`prepare service-bundle`, `activate`, `adb reboot`, `status`, `commit`),
   flush writes with `adb reboot` before `cvd stop` and resume stopped VMs with
   the matching `cvd start` or `sdv-cf start --instance_name=instance1` (through
@@ -109,21 +185,30 @@ other_languages:
 <pre># AAOS SDV Gateway on SDV IVI rules
 
 - When running outside ASfP, export a distinct `OUT_DIR` per VM terminal before
-  `source build/envsetup.sh` and `lunch sdv_ivi_cf-aosp_current-userdebug` when
-  building alongside `sdv_core_cf`, build IVI modules incrementally with Soong
-  (`m &lt;module_name&gt;`, staging updatable IVI APEXes such as `com.oem.sdv.authz`
-  with `adb install --staged` and `adb reboot`, passing `-s 0.0.0.0:6521` when
-  a second VM runs alongside `0.0.0.0:6520`, or running `m` when updating
-  partition files), resume stopped Cuttlefish VMs with the matching `cvd start`
-  (with `--group_name` when multiple groups exist) or
+  `source build/envsetup.sh` and
+  `lunch aosp_cf_x86_64_auto_sdv-aosp_current-userdebug` (or
+  `sdv_ivi_cf-aosp_current-userdebug` on Android 17 QPR2 (26Q4), where
+  `ENABLE_SDV_INTEGRATION` and Display Safety are enabled by default; on
+  Android 17 (26Q2), use `sdv_ivi_cf-aosp_current-userdebug`) when building
+  alongside SDV Core (`aosp_cf_x86_64_sdv_core-aosp_current-userdebug`, or
+  `sdv_core_cf-aosp_current-userdebug` on Android 17 (26Q2)), build IVI modules
+  incrementally with Soong (`m &lt;module_name&gt;`, staging updatable IVI APEXes such
+  as `com.oem.sdv.authz` with `adb install --staged` and `adb reboot`, passing
+  `-s 0.0.0.0:6521` when a second VM runs alongside `0.0.0.0:6520`, or running
+  `m` when updating partition files), resume stopped Cuttlefish VMs with the
+  matching `cvd start` (with `--group_name` when multiple groups exist) or
   `sdv-cf start --instance_name=instance2` command after flushing writes with
   `adb reboot`, and run verification with `atest &lt;TestModuleName&gt;`
-- For native C or C++ IVI clients (including vehicle hardware abstraction layer
-  (VHAL) integrations), link `libsdvgatewayclient`
-  (`#include "libsdvgatewayclient.h"`) or `ISdvGateway`; for in-tree system Java
-  or Kotlin clients, use `libsdvgatewayclient-java`,
-  `libsdvgatewayclient-java-sdk.stubs`, `libsdvgatewayclient-java-sdk`, and
-  `com.android.sdv.gateway.client`
+- On `android-latest-release` (Android 17 QPR2 (26Q4) and higher),
+  `libsdvgatewayclient` connects directly to SDV agents without a separate
+  `sdv_gateway` daemon. For native C or C++ IVI clients (including vehicle
+  hardware abstraction layer (VHAL) integrations), link `libsdvgatewayclient`
+  (`#include "libsdvgatewayclient.h"`); for in-tree system Java or Kotlin
+  clients, use `libsdvgatewayclient-java`, `libsdvgatewayclient-java-sdk.stubs`,
+  `libsdvgatewayclient-java-sdk`, and `com.android.sdv.gateway.client`, and
+  declare
+  `&lt;uses-library android:name="libsdvgatewayclient-java-sdk" android:required="true" /&gt;`
+  in `AndroidManifest.xml`
 - Start the Binder thread pool before calling `ASDVGateway_Client_new`, and
   call `ASDVGateway_Client_initComms` (or `SdvGatewayClient.initComms`) before
   any service discovery, data tunnel, or RPC calls
@@ -143,40 +228,49 @@ other_languages:
 - Display Safety spans two guest VMs with separate `lunch` targets: keep
   safety-critical telltales, gauges, camera views, chimes, and early-boot or
   fallback placeholders in the Rust high availability renderer (HAR) and safety
-  monitor on SDV Media (`sdv_media_har_cf`), and build non-safety cluster UI on
-  SDV IVI (`sdv_ivi_cf_ds`) using `ClusterHomeManager` (`Cluster2` rather than
-  legacy `Cluster1`)
+  monitor on SDV Media (`aosp_cf_x86_64_sdv_media-aosp_current-userdebug` on
+  `android-latest-release`, or `sdv_media_har_cf-aosp_current-userdebug` on
+  Android 17 (26Q2)), and build non-safety cluster UI on SDV IVI
+  (`aosp_cf_x86_64_auto_sdv-aosp_current-userdebug`, or
+  `sdv_ivi_cf-aosp_current-userdebug` on Android 17 QPR2 (26Q4), where Display
+  Safety is included by default; use `sdv_ivi_cf_ds-aosp_current-userdebug` on
+  Android 17 (26Q2)) using `ClusterHomeManager` (`Cluster2` rather than legacy
+  `Cluster1`)
 - Implement target OS and hardware subsystems (display, graphics, exterior view
   system (EVS) cameras, audio, user input, and vehicle signals) in a dedicated
   `har-platform-&lt;target&gt;` platform abstraction layer (PAL) crate implementing
   `har-platform-api` traits rather than modifying core `harry` framework crates,
   and verify PAL crates against the HAR platform test suite with `atest`
 - Generate safety monitor configurations and telltale inspection artifacts from
-  the serialized Automotive Design for Compose document and safety JSON mapping
-  (`{"documents": [{"rootnode": "#...", "display_id": 1, "document_id": "...",`
-  `"states": {"&lt;signal&gt;": "#&lt;node_id&gt;"}}]}`) using the safety design compiler
+  the compiled `.dcf` document and safety configuration JSON
+  (`safety-config.json`, specifying top-level `document_id` and `displays`
+  entries with `root_node_id` and `states` telltale node mappings) by running
+  `/apex/com.google.sdv.display_safety.har/bin/har_design_compiler` with `-c`
+  (`--config-file-path`), `-o` (`--artifacts-output-dir`), `--documents-path`,
+  and `--fonts-path`, pulling artifacts into
+  `packages/services/display_safety/service/harry-prebuilt/data/assets/common/artifacts/`
   rather than hardcoding telltale pixel coordinates
 - Because the HAR display plane composites above Android IVI, ensure HAR clears
   the cluster viewport region to `alpha = 0.0` while valid `HeartbeatRequest`
   gRPC messages arrive from IVI, and set opaque pixels in custom HAR OpenGL ES
   surfaces to `alpha = 1.0` (`0xFF`)
-- When running outside ASfP, export a distinct `OUT_DIR` per VM terminal before
-  `source build/envsetup.sh` and `lunch` when launching VMs individually with
-  `cvd create` (or keep default `out/` because `ds_toolkit launch` ignores
-  `$OUT_DIR`, unless generating `&lt;config.json&gt;` with `ds_toolkit gen_config`
-  pointing `-mb` to `.../target/product/sdv_har_cf` and `-ib` to
-  `.../target/product/sdv_ivi_cf`, setting `common.host_package` to the
-  absolute `$ANDROID_BUILD_TOP/&lt;out_dir&gt;/host/linux-x86` path or passing
-  `--override=common.host_package:...`, and running `cvd load`), build modified
-  modules incrementally (`m &lt;module_name&gt;`, staging or pushing artifacts onto
-  the VM or running `m -j` to repackage images), integrate prebuilt cluster
-  APKs into `sdv_ivi_cf_ds` through `DriverUIPrebuilt`
+- When running outside ASfP, export a distinct `OUT_DIR` per VM terminal
+  (`export OUT_DIR=out-media` and `export OUT_DIR=out-ivi`) before
+  `source build/envsetup.sh` and `lunch`: on `android-latest-release`, launch
+  both VMs directly with `ds_toolkit launch -mb
+  $ANDROID_BUILD_TOP/out-media/target/product/aosp_cf_x86_64_sdv_media -ib
+  $ANDROID_BUILD_TOP/out-ivi/target/product/sdv_ivi_cf -ht
+  $ANDROID_BUILD_TOP/out-media/host/linux-x86` (on Android 17 (26Q2), where
+  `ds_toolkit launch` lacks `-ht`, launch VMs individually with `cvd create` or
+  run `ds_toolkit gen_config` with `-mb .../target/product/sdv_har_cf` and
+  `-ib .../target/product/sdv_ivi_cf`, set `common.host_package`, and run
+  `cvd load`), integrate prebuilt cluster APKs through `DriverUIPrebuilt`
   (`overrides: ["DriverUIStubApp"]`), use `adb reboot` for clean VM restarts and
   pass matching `--extra_bootconfig_args` (plus `--display1` on IVI and
-  `--group_name` selectors such as `cvd_1` or `cvd_2` from `cvd fleet`) when
-  resuming stopped VMs with `cvd start`, pass `--user 0` to `adb shell am`
-  cluster commands, and note that `adb shell dumpsys SurfaceFlinger` on SDV IVI
-  inspects only Android layers rather than the overlying HAR plane
+  `--group_name` selectors from `cvd fleet`) when resuming stopped VMs with
+  `cvd start`, pass `--user 0` to `adb shell am` cluster commands, and note
+  that `adb shell dumpsys SurfaceFlinger` on SDV IVI inspects only Android
+  layers rather than the overlying HAR plane
 </pre><div class="_attribution">
   <p class="_attribution-p">
     &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>

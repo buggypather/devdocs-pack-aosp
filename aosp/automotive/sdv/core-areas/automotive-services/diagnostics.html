@@ -10,16 +10,16 @@
     name: "&lt;BUNDLE-NAME&gt;"
     ...
     server {
-        service: "com.sdv.google.diagnostics.data_item.DataItemService"
+        service: "com.android.sdv.diagnostics.data_item.DataItemService"
     }
     server {
-        service: "com.sdv.google.diagnostics.routine_control.RoutineControlService"
+        service: "com.android.sdv.diagnostics.routine_control.RoutineControlService"
     }
     server {
-        service: "com.sdv.google.diagnostics.io_control.IoControlService"
+        service: "com.android.sdv.diagnostics.io_control.IoControlService"
     }
     server {
-        service: "com.sdv.google.diagnostics.fault.FaultListenerService"
+        service: "com.android.sdv.diagnostics.fault.FaultListenerService"
     }
     ...
     diagnostics_declaration {
@@ -47,7 +47,7 @@
 message DiagnosticsDeclaration {
   // Diagnostics data item declaration.
   //
-  // See com.sdv.google.diagnostics.data_item.DataItemService service.
+  // See com.android.sdv.diagnostics.data_item.DataItemService service.
   message DataItem {
     // Required. Id of the data item.
     string id = 1;
@@ -66,7 +66,7 @@ message DiagnosticsDeclaration {
 
   // Declaration of diagnostics data for input/output control.
   //
-  // See com.sdv.google.diagnostics.io_control.IoControl service.
+  // See com.android.sdv.diagnostics.io_control.IoControl service.
   message InputOutputControlData {
     // Id of the input/output control data.
     string id = 1;
@@ -77,7 +77,7 @@ message DiagnosticsDeclaration {
 
   // Declaration of diagnostics routine.
   //
-  // See com.sdv.google.diagnostics.routine_control.RoutineControl.
+  // See com.android.sdv.diagnostics.routine_control.RoutineControl.
   message Routine {
     // Information about routine control method.
     message Method {
@@ -93,25 +93,25 @@ message DiagnosticsDeclaration {
 
     // Information about routine start method.
     //
-    // See com.sdv.google.diagnostics.routine_control.RoutineControl::Start.
+    // See com.android.sdv.diagnostics.routine_control.RoutineControl::Start.
     Method start = 2;
 
     // Information about routine stop method.
     //
-    // See com.sdv.google.diagnostics.routine_control.RoutineControl::Stop.
+    // See com.android.sdv.diagnostics.routine_control.RoutineControl::Stop.
     Method stop = 3;
 
     // Information about routine result method.
     //
     // See
-    // com.sdv.google.diagnostics.routine_control.RoutineControl::RequestResult.
+    // com.android.sdv.diagnostics.routine_control.RoutineControl::RequestResult.
     Method result = 4;
   }
 
   // Declaration of diagnostics event and corresponding fault listener.
   //
-  // See com.sdv.google.diagnostics.event.Event.
-  // See com.sdv.google.diagnostics.fault.FaultListener.
+  // See com.android.sdv.diagnostics.event.Event.
+  // See com.android.sdv.diagnostics.fault.FaultListener.
   message Event {
     // Id of the event.
     string id = 1;
@@ -121,7 +121,7 @@ message DiagnosticsDeclaration {
 
     // Fault status changes which service wants to be notified of.
     //
-    // See com.sdv.google.diagnostics.fault.FaultListener.StatusMask.
+    // See com.android.sdv.diagnostics.fault.FaultListener.StatusMask.
     uint32 fault_listener_mask = 3;
 
     // User-defined service unit name of a corresponding event publisher.
@@ -143,7 +143,7 @@ message DiagnosticsDeclaration {
 </pre> <p>If the above (<code translate="no" dir="ltr">service_bundle</code> block containing <code translate="no" dir="ltr">diagnostics_declaration</code>) is defined in the catalogs, <code translate="no" dir="ltr">vsidl_rc_generator</code> generates the <code translate="no" dir="ltr">prebuilt_etc</code> targets for every service bundle that declares the above servers and diagnostics_declaration:</p> 
 <pre>prebuilt_etc {
     name: "&lt;APEX-NAME&gt;.&lt;BUNDLE-NAME&gt;-diag-config.binpb",
-    filename: "DiagService-diag-config.binpb",
+    filename: "&lt;BUNDLE-NAME&gt;-diag-config.binpb",
     sub_dir: "vsidl_provider",
     src: ":generate_vsidl_files_single_bundle_&lt;APEX-NAME&gt;.&lt;BUNDLE-NAME&gt;{diagnostics-config.binpb}",
     installable: false,
@@ -169,7 +169,7 @@ message DiagnosticsDeclaration {
 }
 </pre> <p>The permissions in the <code translate="no" dir="ltr">permissions.textproto</code> file should define the client or server roles. For example, if the service bundle implements a diagnostics data item:</p> 
 <pre>server {
-    service: "com.sdv.google.diagnostics.data_item.DataItemService"
+    service: "com.android.sdv.diagnostics.data_item.DataItemService"
     allow_all_channels: true
 }
 </pre> <h2 id="platform_developer_guide">Platform Developer Guide</h2> <p>As a platform developer, OEMs MUST implement a Diagnostics Manager Agent <code translate="no" dir="ltr">rust_binary</code> target:</p> 
@@ -186,39 +186,39 @@ service_bundle {
     name: "DiagnosticsAgent"
 
     server {
-        service: "com.sdv.google.diagnostics.DiagnosticsManagerService"
+        service: "com.android.sdv.diagnostics.DiagnosticsManagerService"
     }
 
     client {
-        service: "com.sdv.google.diagnostics.data_item.DataItemService"
+        service: "com.android.sdv.diagnostics.data_item.DataItemService"
     }
 
     client {
-        service: "com.sdv.google.diagnostics.routine_control.RoutineControlService"
+        service: "com.android.sdv.diagnostics.routine_control.RoutineControlService"
     }
 
     client {
-        service: "com.sdv.google.diagnostics.io_control.IoControlService"
+        service: "com.android.sdv.diagnostics.io_control.IoControlService"
     }
 
     client {
-        service: "com.sdv.google.diagnostics.fault.FaultListenerService"
+        service: "com.android.sdv.diagnostics.fault.FaultListenerService"
     }
 
     client {
-        service: "com.sdv.google.diagnostics.ecu_reset.EcuResetService"
+        service: "com.android.sdv.diagnostics.ecu_reset.EcuResetService"
     }
 
     client {
-        service: "com.sdv.google.diagnostics.security_access.SecurityAccessService"
+        service: "com.android.sdv.diagnostics.security_access.SecurityAccessService"
     }
 
     client {
-        service: "com.sdv.google.diagnostics.authentication.AuthenticationService"
+        service: "com.android.sdv.diagnostics.authentication.AuthenticationService"
     }
 
     client {
-        service: "com.sdv.google.diagnostics.file_transfer.FileTransferService"
+        service: "com.android.sdv.diagnostics.file_transfer.FileTransferService"
     }
 }
 </pre> <p>Since the Diagnostics Manager Agent is a binary executable, the bundle's <a href="../../workstreams/core/service-bundle-metadata"><code translate="no" dir="ltr">sdv_service_bundle_metadata</code></a> is defined as a config-only declaration:</p> 
@@ -235,7 +235,7 @@ service_bundle {
 }
 </pre> <p>The diagnostics agent authorization policy should define the permissions for the services it interacts with. For example, if it calls the File Transfer service:</p> 
 <pre>client {
-    service: "com.sdv.google.diagnostics.file_transfer.FileTransferService"
+    service: "com.android.sdv.diagnostics.file_transfer.FileTransferService"
     allow_all_channels: true
 }
 </pre><div class="_attribution">

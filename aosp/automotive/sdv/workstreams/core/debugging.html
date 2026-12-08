@@ -38,7 +38,8 @@ adb logcat -v color
 
 # Show timestamps as time since boot
 adb logcat -v monotonic
-</pre> <h3 id="use-dmesg">Use dmesg (kernel logs)</h3> <p><code translate="no" dir="ltr">dmesg</code> displays logs from the Linux kernel. This is crucial for debugging the following:</p> <ul> <li>Hardware and driver issues</li> <li>Kernel panics</li> <li>SELinux denials (<code translate="no" dir="ltr">avc: denied</code>) - also displayed in logcat</li> </ul> 
+</pre> <h3 id="use-dmesg">Use dmesg (kernel logs)</h3> <p><code translate="no" dir="ltr">dmesg</code> displays logs from the Linux kernel. This is crucial for debugging the following:</p> <ul> <li>Hardware and driver issues</li> <li>Kernel panics</li> <li>SELinux denials (<code translate="no" dir="ltr">avc: denied</code>), which also appear in <code translate="no" dir="ltr">logcat</code>
+</li> </ul> 
 <pre># View all kernel messages
 adb shell dmesg
 
@@ -69,9 +70,16 @@ adb pull /data/tombstones/tombstone_00 .
 <pre>adb root
 </pre>
 </li> <li>
-<p>If a binary has debugging symbols, push an unstripped version from <code translate="no" dir="ltr">out/target/product/[SDV_FLAVOR]/symbols/[PARTITION]/bin/[EXECUTABLE]</code>. For example, to upload <code translate="no" dir="ltr">rpcagent</code> from <code translate="no" dir="ltr">system_ext</code> and <code translate="no" dir="ltr">sdv_core_cf</code>, run:</p> 
+<p>If a binary has debugging symbols, push an unstripped version from <code translate="no" dir="ltr">$OUT/symbols/&lt;partition&gt;/bin/&lt;executable&gt;</code> after running <code translate="no" dir="ltr">lunch</code> for your target:</p> <ul> <li>
+<p><strong>On Android 17 QPR2 and higher:</strong> Core SDV agents reside in <code translate="no" dir="ltr">/system/bin</code> (with <code translate="no" dir="ltr">lunch
+aosp_cf_x86_64_sdv_core-aosp_current-userdebug</code>):</p> 
+<pre>adb push $OUT/symbols/system/bin/rpcagent /data/local/tmp
+</pre>
+</li> <li>
+<p><strong>On Android 17:</strong> Core SDV agents reside in <code translate="no" dir="ltr">/system_ext/bin</code> (with <code translate="no" dir="ltr">lunch sdv_core_cf-aosp_current-userdebug</code>):</p> 
 <pre>adb push out/target/product/sdv_core_cf/symbols/system_ext/bin/rpcagent /data/local/tmp
 </pre>
+</li> </ul>
 </li> <li>
 <p>Connect with the LLDB client using the <code translate="no" dir="ltr">lldbclient.py</code> convenience script:</p> 
 <pre># Run and connect a binary on device, run on host:

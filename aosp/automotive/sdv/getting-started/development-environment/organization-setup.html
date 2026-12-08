@@ -178,7 +178,7 @@ gcloud workstations create sdv-workstation \
 </pre> <p>Inside the workstation SSH session, sync your organization's internal Android 17 manifest mirror or an Android 17 AOSP manifest branch into <code translate="no" dir="ltr">~/Workspace/aaos-android17</code>, and compile the dual-VM targets into separate output directories (a default AOSP checkout builds <code translate="no" dir="ltr">DriverUIStubApp</code> on <code translate="no" dir="ltr">sdv_ivi_cf_ds</code> unless you stage <code translate="no" dir="ltr">DriverUIPrebuilt</code> first; for more information, see <a href="../../display-safety/get-started#building-sdv-ivi-target-with-driverui">Build SDV IVI target with DriverUI</a>, <a href="../code-location">Code location</a>, and <a href="../build">Download, build, and run</a>):</p> 
 <pre>mkdir -p ~/Workspace/aaos-android17 &amp;&amp; cd ~/Workspace/aaos-android17
 repo init -u https://android.googlesource.com/platform/manifest \
-  -b android-latest-release -c --depth=1
+  -b android17-release -c --depth=1
 repo sync -c -j16 --no-tags
 
 source build/envsetup.sh

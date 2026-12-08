@@ -17,7 +17,7 @@
 <td>Applies directory-level SELinux labels to <code translate="no" dir="ltr">/sys/fs/bpf/kernelstats/</code> so <code translate="no" dir="ltr">system_server</code> can read telemetry maps without per-metric SELinux policy updates.</td>
 <td>Generic</td>
 </tr> <tr>
-<td>eBPF program in <code translate="no" dir="ltr">system/bpfprogs/telemetry/</code>
+<td>eBPF program in <code translate="no" dir="ltr">system/bpfprogs/</code>
 </td>
 <td>Attaches to kernel tracepoints or kprobes, filters events, and aggregates metrics into BPF maps.</td>
 <td>Custom per metric</td>
@@ -98,10 +98,10 @@
 <td>Latency across kernel suspend and resume stages in microseconds</td>
 <td>Suspend action stage</td>
 </tr> </table> <h2 id="add-metric">Add a kernel telemetry metric</h2> <p>To add a new accumulator metric to the eBPF kernel telemetry pipeline, complete the following steps in order:</p> <ol> <li>
-<a href="#write-ebpf-program">Write the eBPF program</a> under <code translate="no" dir="ltr">system/bpfprogs/telemetry/</code> and build the binary into <code translate="no" dir="ltr">/system/etc/bpf/kernelstats/</code>.</li> <li>
+<a href="#write-ebpf-program">Write the eBPF program</a> under <code translate="no" dir="ltr">system/bpfprogs/</code> and build the binary into <code translate="no" dir="ltr">/system/etc/bpf/kernelstats/</code>.</li> <li>
 <a href="#resolve-btf-layouts">Verify BTF struct layout compatibility</a> for the generic JNI BTF reader.</li> <li>
 <a href="#register-pull-atom">Register the pull atom in <code translate="no" dir="ltr">statsd</code></a>.</li> <li>
-<a href="#define-atom-proto">Define the pull atom protobuf</a> schema.</li> </ol> <p>The following sections use <code translate="no" dir="ltr">DirectReclaimLatency</code> (<code translate="no" dir="ltr">directReclaim.c</code>) as an example.</p> <h3 id="write-ebpf-program">Write the eBPF program</h3> <p>In <code translate="no" dir="ltr">system/bpfprogs/telemetry/</code>, include <code translate="no" dir="ltr">&lt;bpf_telemetry.h&gt;</code> and define the map key and output accumulator map. Use integer identifiers or enums in BPF map keys rather than raw strings to minimize map memory footprint and preserve privacy:</p> 
+<a href="#define-atom-proto">Define the pull atom protobuf</a> schema.</li> </ol> <p>The following sections use <code translate="no" dir="ltr">DirectReclaimLatency</code> (<a href="https://cs.android.com/android/platform/superproject/+/android-latest-release:system/bpfprogs/directReclaim.c"><code translate="no" dir="ltr">directReclaim.c</code></a>) as an example.</p> <h3 id="write-ebpf-program">Write the eBPF program</h3> <p>In <code translate="no" dir="ltr">system/bpfprogs/</code>, include <a href="https://cs.android.com/android/platform/superproject/+/android-latest-release:system/bpfprogs/include/bpf_telemetry.h"><code translate="no" dir="ltr">&lt;bpf_telemetry.h&gt;</code></a> and define the map key and output accumulator map. Use integer identifiers or enums in BPF map keys rather than raw strings to minimize map memory footprint and preserve privacy:</p> 
 <pre>#include &lt;android_bpf_defs.h&gt;
 #include &lt;bpf/bpf_core_read.h&gt;
 #include &lt;bpf/bpf_helpers.h&gt;

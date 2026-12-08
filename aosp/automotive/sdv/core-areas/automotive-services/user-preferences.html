@@ -1,0 +1,378 @@
+<h1>User preferences architecture and implementation guide</h1>  <p>This page provides a guide on the architecture of the SDV User Preferences system and instructions for implementing a user-controllable service and client.</p> <h2 id="overview">Architecture overview</h2> <p>The User Preferences system decouples the storage and management of user settings from the enforcement and application of those settings. The key architectural terms are summarized in the table:</p> <table> <tr>
+<th>Feature</th>
+<th>Description</th>
+<th>Role</th>
+<th>Responsibility</th>
+</tr> <tr>
+<td>User-controllable service</td> <td>A standard SDV service bundle that manages a specific domain (for example, HVAC, car seats, audio)</td> <td>Provides the intended state of the capabilities and constraints of the hardware or subsystem it controls.</td> <td><ul>
+<li>
+<strong>Registration:</strong> Informs the user preferences agent about the settings it supports (metadata, defaults, constraints).</li> <li>
+<strong>Enforcement and autonomy:</strong> Receives requests to change settings, validates them against current state and safety rules, and applies them to the hardware. Maintains full autonomy and specifies whether a setting change is accepted or rejected.</li>
+</ul></td>
+</tr> <tr>
+<td>User preferences agent</td> <td>The central orchestrator</td> <td>Provides centralized storage, user profile management, and notification hub.</td> <td><ul>
+<li>
+<strong>Storage:</strong> Persists settings per user (for example, driver, passenger).</li> <li>
+<strong>Routing:</strong> Proxies change requests from clients (for example, human machine interface (HMI)) to the appropriate user controllable service.</li> <li>
+<strong>Notifications:</strong> Broadcasts changes to interested parties (views or HMIs) using the <code translate="no" dir="ltr">ChangeNotifier</code> interface.</li> <li>
+<strong>User management:</strong> Handles user switching and applying the correct persistent state to all registered services.</li>
+</ul></td>
+</tr> <tr>
+<td>User preferences client</td> <td>An app or service that provides a user interface, for example, an IVI app with an HMI or other logic that needs to interact with user preferences</td> <td>Interacts with users, displays settings, and initiates change requests.</td> <td><ul>
+<li>
+<strong>Display:</strong> Presents current settings and constraints to the user.</li> <li>
+<strong>Request changes:</strong> Sends user-initiated setting modifications to the user preferences agent.</li> <li>
+<strong>Receive notifications:</strong> Subscribes to and reacts to real-time updates of settings.</li>
+</ul></td>
+</tr> </table> <h2 id="implement-ucs">Implement a user-controllable service</h2> <p>To inform the User Preferences agent which keys exist, their data types, default values, and constraints (for example, minimum and maximum values), your service bundle must interact with the <code translate="no" dir="ltr">UserPreferencesRegistryService</code> interface. When your service starts, it must register the settings it exposes. The agent calls <code translate="no" dir="ltr">RequestSettingsChange</code> on your service when a user tries to modify a setting (or when switching users).</p> <p>Follow the steps in this section to let User Preferences (and a user with HMI) control your service.</p> <ol> <li>
+<p>Define service interfaces in the VSIDL file:</p> <ul> <li>As a server, implement <code translate="no" dir="ltr">com.android.sdv.user_preferences.user_controllable.UserControllableService</code>. This lets the agent send you change requests.</li> <li>As a client, consume <code translate="no" dir="ltr">com.android.sdv.user_preferences.UserPreferencesRegistryService</code>. This registers your settings on startup.</li> </ul> <p>The following example shows <code translate="no" dir="ltr">service_bundle.vsidl</code> for a user-controllable service:</p> 
+<pre>service_bundle {
+    name: "MyFeatureService"
+    server {
+        service: "com.android.sdv.user_preferences.user_controllable.UserControllableService"
+    }
+    client {
+        service: "com.android.sdv.user_preferences.UserPreferencesRegistryService"
+    }
+}
+</pre>
+</li> <li>
+<p>Register settings on startup in the key proto <code translate="no" dir="ltr">user_preferences_registry_service.proto</code>:</p> <ol> <li>Connect to <code translate="no" dir="ltr">UserPreferencesRegistryService</code>.</li> <li>Create an instance of <code translate="no" dir="ltr">RegisterSettingsRequest</code>.</li> <li>Define an instance of <code translate="no" dir="ltr">SettingsGroup</code> (a logical collection of settings).</li> <li>
+<p>For each setting, define:</p> 
+<pre>*   **Key:** Unique string ID (for example, `TEMPERATURE`)
+*   **Kind:** `PER_USER` (stored per user profile) or `SHARED`
+    (global)
+*   **Default value:** Initial value if no user preference exists
+*   **Constraints:** (optional) Validation rules (for example, Min
+    16, Max 32 for HVAC).
+</pre>
+</li> <li><p>Call <code translate="no" dir="ltr">RegisterSettings()</code>.</p></li> </ol> <p>The following example is in conceptual Rust:</p> 
+<pre>let temperature_setting = SettingDefinition {
+    name: "TEMPERATURE".to_string(),
+    kind: SettingKind::PER_USER.into(),
+    default_value: Value::Int64(22), // Default 22 degrees
+    constraint: Some(Constraints::Int64Constraints(Int64Constraints {
+        min_value: Some(16),
+        max_value: Some(32),
+        ..Default::default()
+    })),
+    ..Default::default()
+};
+
+registry_client.RegisterSettings(&amp;RegisterSettingsRequest {
+    group_name: "HVAC".to_string(),
+    version: "1.0".to_string(),
+    settings_definitions: vec![temperature_setting],
+}).await?;
+</pre>
+</li> <li>
+<p>Handle settings change requests in <code translate="no" dir="ltr">user_controllable_service.proto</code>:</p> <ol> <li>Implement the <code translate="no" dir="ltr">RequestSettingsChange</code> RPC.</li> <li>Validate if the requested values are valid within the current context (for example, if the hardware is ready).</li> <li>Apply specific logic to apply the change (for example, move the seat, change the fan speed).</li> <li>Return the applied values in <code translate="no" dir="ltr">RequestSettingsChangeResponse</code>:</li> <li>If you accepted the change, return the new value.</li> <li>If you rejected or clamped the value, return the value you set (or kept).</li> </ol> <p>The following example is in conceptual Rust:</p> 
+<pre>async fn RequestSettingsChange(
+    &amp;self,
+    _caller_id: ServiceFqin,
+    request: &amp;RequestSettingsChangeRequest
+) -&gt; SdvResult&lt;RequestSettingsChangeResponse&gt; {
+    let mut applied_settings = Vec::new();
+
+    for setting in &amp;request.settings {
+        if self.hardware.set_value(setting.key, setting.value).is_ok() {
+            // Change accepted
+            applied_settings.push(setting.clone());
+        } else {
+            // Change rejected, return current actual value
+            let current_val = self.hardware.get_value(setting.key);
+            applied_settings.push(create_setting(setting.key, current_val));
+        }
+    }
+
+    Ok(RequestSettingsChangeResponse {
+        settings: applied_settings,
+    })
+}
+</pre>
+</li> <li>
+<p>Implement the <code translate="no" dir="ltr">FactoryReset</code> RPC to revert your subsystem to a clean state:</p> <ol> <li>Reset all settings to their default values (as defined in your code configuration).</li> <li>Call <code translate="no" dir="ltr">UpdateSettings</code> on the registry service to inform the agent that the values have changed externally (by the reset, not by a user request).</li> </ol>
+</li> </ol> <h3 id="backward-compatibility-schema-evolution">Backward compatibility and schema evolution</h3> <p>The schema of the settings defined by a user-controllable service is considered a public interface. This interface is consumed by the user preferences agent and various clients (for example, HMIs), which might have different release schedules. Therefore, maintaining strict backward compatibility is essential to prevent system instability and client breakage.</p> <h4 id="compatible-changes">Compatible changes</h4> <p>A user-controllable service should introduce only compatible changes to its settings schema. These changes ensure that older clients continue to operate correctly without updates:</p> <ul> <li>
+<p>Add a new, optional setting with a reasonable default value:</p> <ul> <li>This setting is optional, so clients must check for its presence to support different versions of the service.</li> <li>Clients ignore this setting if they haven't been updated to recognize it.</li> <li>If no user preference for the new setting exists, the agent uses the provided default value.</li> </ul>
+</li> </ul> <h4 id="incompatible-changes">Incompatible changes</h4> <p>The following changes are considered breaking and are prohibited as they immediately compromise older clients:</p> <ul> <li><p>Remove an existing setting.</p></li> <li><p>Change the meaning, unit, or data type of an existing setting (for example, changing from an integer representing temperature in Celsius to a float representing pressure in Pascal).</p></li> <li><p>Change the default value of an existing setting. The primary reason for prohibiting default value changes is the potential complication with persisted data migration. The agent stores settings based on the service's registration schema. Changing a default value would require complex logic to migrate all existing user profiles to the new default or risk using a technically incorrect value for users who never explicitly set the preference.</p></li> </ul> <h4 id="handle-required-breaking-changes">Handle required breaking changes</h4> <p>If a breaking change is required, the service <strong>must not</strong> modify the existing setting. The approach to manage this transition while maintaining compatibility is primarily located in the user-controllable service logic:</p> <ol> <li>Create a new setting with the desired new definition, key, or unit.</li> <li>Deprecate the existing setting by registering it for compatibility. Use this new setting when you develop new clients.</li> <li>Advise new clients to implement compatibility logic within the User-controllable service's business logic.</li> </ol> <p>The service's <code translate="no" dir="ltr">RequestSettingsChange</code> implementation must ensure that a change to one setting is reflected in its deprecated counterpart, and a change to the counterpart is reflected in the setting.</p> <p>Example compatibility logic:</p> <ol> <li><p>A service deprecates the old setting <code translate="no" dir="ltr">TEMPERATURE_C</code> (Celsius) and introduces <code translate="no" dir="ltr">TEMPERATURE_K</code> (Kelvin).</p></li> <li>
+<p>When the agent sends a request to update the <strong>new</strong> setting:</p> <ul> <li><p>The service receives a request for <code translate="no" dir="ltr">TEMPERATURE_K</code> (for example, 295.15 K).</p></li> <li><p>The service's logic converts this to Celsius (22°C) and internally updates and persists both values to maintain consistency for legacy clients.</p></li> </ul>
+</li> <li>
+<p>When the agent sends a request for the deprecated setting from a legacy client:</p> <ul> <li>The service receives a request for <code translate="no" dir="ltr">TEMPERATURE_C</code> (for example, 24°C).</li> <li>The service converts this to Kelvin (297.15 K) and internally updates and persists both values.</li> </ul>
+</li> </ol> <p>This dual-write strategy ensures that all clients, regardless of their release schedule, read consistent and accurate data, avoiding breakage caused by external release mismatches.</p> <h2 id="implement-client">Implement a client</h2> <p>To implement a client (for example, an HMI) that interacts with the User Preferences agent:</p> <ol> <li>
+<p>Define your client service bundle to interact with specific User Preferences interfaces. In your VSIDL file:</p> <ul> <li>As a server, implement <code translate="no" dir="ltr">com.android.sdv.user_preferences.view.ChangeNotifier</code> to enable the agent to send your client real-time notifications about settings changes.</li> <li>As a client, use <code translate="no" dir="ltr">com.android.sdv.user_preferences.UserPreferencesManagementService</code> to request settings modifications and subscribe to updates.</li> <li>As a client, use <code translate="no" dir="ltr">com.android.sdv.user_preferences.UserPreferencesAdminService</code> to manage user profiles (for example, create, select, delete, factory reset).</li> </ul> <p>The following example shows a <code translate="no" dir="ltr">service_bundle.vsidl</code> file for a client:</p> 
+<pre>service_bundle {
+    name: "MyHmiClient"
+    server {
+        service: "com.android.sdv.user_preferences.view.ChangeNotifier"
+    }
+    client {
+        service: "com.android.sdv.user_preferences.UserPreferencesManagementService"
+    }
+    client {
+        service: "com.android.sdv.user_preferences.UserPreferencesAdminService"
+    }
+}
+</pre> <p>Add authorization policies accordingly. To allow communication for the user preferences agent, create a client for the specified servers. For example:</p> 
+<pre>server {
+    service: "com.android.sdv.user_preferences.view.ChangeNotifier"
+    allow_all_channels: true
+}
+client {
+    service: "com.android.sdv.user_preferences.UserPreferencesManagementService"
+    allow_all_channels: true
+}
+client {
+    service: "com.android.sdv.user_preferences.UserPreferencesAdminService"
+    allow_all_channels: true
+}
+</pre>
+</li> <li>
+<p>You can change request settings in <code translate="no" dir="ltr">UserPreferencesManagementService</code>:</p> <ol> <li>Connect to <code translate="no" dir="ltr">UserPreferencesManagementService</code>.</li> <li>Create an instance of <code translate="no" dir="ltr">RequestSettingsChangeRequest</code>, specifying the <code translate="no" dir="ltr">SettingsGroupId</code> and the desired settings.</li> <li>Optional. Set the <code translate="no" dir="ltr">ChangePersistencePolicy</code> to <code translate="no" dir="ltr">PERSISTENT_CHANGE</code> (default) or <code translate="no" dir="ltr">NON_PERSISTENT_CHANGE</code>.</li> <li>Call <code translate="no" dir="ltr">RequestSettingsChange()</code>.</li> </ol> <p>The following example is in conceptual Rust:</p> 
+<pre>management_client.RequestSettingsChange(&amp;RequestSettingsChangeRequest {
+    settings_group_id: Some(SettingsGroupId {
+        service_fqin: hvac_service_fqin.to_string(),
+        name: "HVAC".to_string(),
+        ..Default::default()
+    }).into(),
+    settings: vec![Setting {
+        key: "TEMPERATURE".to_string(),
+        value: Some(Value::Int64(24)),
+        ..Default::default()
+    }],
+    change_persistence_policy: ChangePersistencePolicy::PERSISTENT_CHANGE.into(),
+    ..Default::default()
+}).await?;
+</pre>
+</li> <li>
+<p>Subscribe to settings changes with <code translate="no" dir="ltr">user_preferences_management_service.proto</code> and <code translate="no" dir="ltr">change_notifier.proto</code>:</p> <ol> <li>Implement the <code translate="no" dir="ltr">OnSettingsChange</code> RPC from the <code translate="no" dir="ltr">ChangeNotifier</code> interface within your service bundle. The User Preferences agent invokes this method when a change occurs.</li> <li>Connect to <code translate="no" dir="ltr">UserPreferencesManagementService</code>.</li> <li>Create a <code translate="no" dir="ltr">SubscribeToSettingsChangeAndGetSettingsRequest</code> specifying the <code translate="no" dir="ltr">SettingsGroupId</code> you wish to monitor.</li> <li>To return the state of the settings and then send future updates through your <code translate="no" dir="ltr">OnSettingsChange</code> implementation, call <code translate="no" dir="ltr">SubscribeToSettingsChangeAndGetSettings()</code>.</li> </ol> <p>The following example of implementing the <code translate="no" dir="ltr">ChangeNotifier</code> interface is in conceptual Rust:</p> 
+<pre>#[async_trait]
+impl ChangeNotifier for MyHmiServiceImpl {
+    async fn OnSettingsChange(
+        &amp;self,
+        _caller_id: ServiceFqin,
+        request: &amp;OnSettingsChangeRequest,
+    ) -&gt; SdvResult&lt;OnSettingsChangeResponse&gt; {
+        // Process the active_settings, pending_changes, and persisted_settings
+        // Update your UI or internal state accordingly.
+        info!("Received settings change for group: {}", request.settings_group_id.name);
+        // ...
+        Ok(OnSettingsChangeResponse::new())
+    }
+}
+</pre> <p>The following example of subscribing is in conceptual Rust:</p> 
+<pre>management_client.SubscribeToSettingsChangeAndGetSettings(&amp;SubscribeToSettingsChangeAndGetSettingsRequest {
+    settings_group_id: Some(SettingsGroupId {
+        service_fqin: hvac_service_fqin.to_string(),
+        name: "HVAC".to_string(),
+        ..Default::default()
+    }).into(),
+    ..Default::default()
+}).await?;
+</pre>
+</li> <li>
+<p>Optional: Clients that manage user profiles (for example, a dedicated settings app) can use <code translate="no" dir="ltr">user_preferences_admin_service.proto</code> to interact with the admin service:</p> <ol> <li>Connect to <code translate="no" dir="ltr">UserPreferencesAdminService</code>.</li> <li>Use RPCs such as <code translate="no" dir="ltr">CreateUser</code>, <code translate="no" dir="ltr">SelectUser</code>, <code translate="no" dir="ltr">DeleteUser</code>, <code translate="no" dir="ltr">FactoryReset</code>, and <code translate="no" dir="ltr">ListUsers</code> to manage user profiles.</li> </ol> <p>The following example of creating a user is in conceptual Rust:</p> 
+<pre>admin_service_client.CreateUser(&amp;CreateUserRequest {
+    user: Some(User {
+        id: 1,
+        flags: UserFlags::DRIVER.value(),
+        ..Default::default()
+    }).into(),
+    ..Default::default()
+}).await?;
+</pre>
+</li> <li>
+<p>Discover available settings and users through the admin service with <code translate="no" dir="ltr">user_preferences_admin_service.proto</code>:</p> <ol> <li>Get a list of all registered users by calling <code translate="no" dir="ltr">ListUsers()</code> on the <code translate="no" dir="ltr">UserPreferencesAdminService</code>.</li> <li>Get the settings for a specific user by calling <code translate="no" dir="ltr">GetUserSettings(user_id)</code> on the <code translate="no" dir="ltr">UserPreferencesAdminService</code>.</li> </ol> <p>The following example of listing users and getting settings is in conceptual Rust:</p> 
+<pre>// List all users
+let list_users_response = admin_service_client.ListUsers(&amp;ListUsersRequest::new()).await?;
+info!("Available users: {:?}", list_users_response.users);
+
+// Get settings for a specific user (for example, user with ID 1)
+if let Some(user_id) = list_users_response.users.first().map(|u| u.id) {
+    let get_settings_response = admin_service_client.GetUserSettings(&amp;GetUserSettingsRequest {
+        user_id,
+        ..Default::default()
+    }).await?;
+    info!("Settings for user {}: {:?}", user_id, get_settings_response.groups);
+}
+</pre>
+</li> </ol> <h3 id="flow-summary">Flow summary</h3> <ol> <li>The client starts and connects to the agent's management and administrative services.</li> <li>The client discovers and subscribes to settings groups and displays the initial state.</li> <li>The client sends a <code translate="no" dir="ltr">RequestSettingsChange</code> to the agent.</li> <li>The agent sends an <code translate="no" dir="ltr">OnSettingsChange</code> notification to the client with updated settings and state.</li> </ol> <p>For a complete working example, see the <code translate="no" dir="ltr">HMIService</code> in <code translate="no" dir="ltr">system/software_defined_vehicle/samples/user_preferences/v1/</code>.</p> <h2 id="implement-agent">Implement the agent</h2> <p>An orchestrator-launched service bundle implements the user preferences agent. For convenience, a reference implementation is provided.</p> <p>In addition, this sample service bundle <code translate="no" dir="ltr">user_preferences_sample.vsidl</code> file for the agent is provided:</p> 
+<pre>package: "com.sdv.oem.user_preferences"
+
+service_bundle {
+    name: "UserPreferencesServiceBundle"
+    server {
+        service: "com.android.sdv.user_preferences.UserPreferencesAdminService"
+    }
+    server {
+        service: "com.android.sdv.user_preferences.UserPreferencesManagementService"
+    }
+    server {
+        service: "com.android.sdv.user_preferences.UserPreferencesRegistryService"
+    }
+    client {
+        service: "com.android.sdv.user_preferences.view.ChangeNotifier"
+    }
+    client {
+        service: "com.android.sdv.user_preferences.user_controllable.UserControllableService"
+    }
+}
+
+</pre> <p>The implementation can use the generated middleware and should compile into a <code translate="no" dir="ltr">rust_ffi_shared</code> that is referenced by the service bundle that implements the user preferences agent:</p> 
+<pre>sdv_service_bundle_metadata {
+  # This name must match the agent's Bundle Name
+  name: "UserPreferencesServiceBundle"
+  version_number: 1
+  version_name: "1"
+
+  native_library_path: "lib64/&lt;USER-PREFERENCES-FFI-LIB&gt;.so"
+
+  orchestration_config_path: "etc/user_preferences_service_bundle/&lt;USER-PREFERENCES-ORCHESTRATION&gt;.textproto"
+
+  authorization_policy_path: "etc/user_preferences_service_bundle/permissions.textproto"
+}
+</pre> <p>The client's <a href="../../workstreams/core/comms-authorization/deployment">authorization policy <code translate="no" dir="ltr">.textproto</code></a> file requires the necessary permissions:</p> 
+<pre>client {
+    service: "com.android.sdv.user_preferences.UserPreferencesManagementService"
+    allow_all_channels: true
+}
+
+client {
+    service: "com.android.sdv.user_preferences.UserPreferencesRegistryService"
+    allow_all_channels: true
+}
+
+client {
+    service: "com.android.sdv.user_preferences.UserPreferencesAdminService"
+    allow_all_channels: true
+}
+</pre> <h2 id="key-concepts">Appendix: key concepts</h2> <p>This section describes some key concepts.</p> <h3 id="users">Users</h3> <p>Each vehicle user (<code translate="no" dir="ltr">User</code> class) can create an account in which they can store their preferences. User Preferences supports accounts only for vehicle drivers. Guest drivers can create temporary accounts that are automatically deleted after one use.</p> 
+<pre>message User {
+  // Required.
+  // A unique ID for the user.
+  int32 id = 1;
+
+  // Bit flags that define properties of user. Integer values have to be powers of 2 as they are used as
+  // a bit mask.
+  enum UserFlags {
+    // Due to Protobuff requirement to have the first enum option set to 0,
+    // Assign 0 to an unused flag
+    UNSET = 0x0;
+    // Marks the user as vehicle driver
+    DRIVER = 0x01;
+    // Ephemeral users have non-persistent state, once another user is selected
+    // the profile is deleted automatically
+    EPHEMERAL = 0x02;
+  }
+
+  // Required.
+  // Bitmask for the user flags defined above
+  int32 flags = 2;
+}
+</pre> <h3 id="settings-groups">Settings groups</h3> <p>Settings groups (<code translate="no" dir="ltr">SettingsGroup</code> class) organize and manage related settings. Each configurable component within the vehicle defines its settings as groups, consisting of a list of settings represented as key-value pairs. For example, vehicles with electric seats can define a setting group for the driver's seat and another for the front passenger where both groups contain identically named settings.</p> 
+<pre>message SettingsGroup {
+  // Required.
+  // The identifier for this group.
+  SettingsGroupId id = 1;
+
+  // Required.
+  // The version number of schema used by this setting group.
+  string version = 2;
+
+  // Required.
+  // The list of settings within the setting group.
+  repeated Setting settings = 3;
+}
+</pre> <h3 id="settings">Settings</h3> <p>The setting, message (<code translate="no" dir="ltr">Setting</code> class), represents a single setting within <code translate="no" dir="ltr">SettingsGroup</code>. This message consists of a key, which is the name of the setting and a value, which can be one of several types.</p> <p>This example shows how a setting is represented with a key and a value:</p> 
+<pre>// A key value pair representing a setting within a UserControllableService SettingsGroup.
+message Setting {
+  // Required.
+  // A name that uniquely identifies a setting within a SettingsGroup.
+  string key = 1;
+
+  // Required.
+  // New value of the setting.
+  oneof value {
+    bool bool = 2;
+    float float = 3;
+    int32 int32 = 4;
+    int64 int64 = 5;
+    bytes blob = 6;
+    int32 enum = 7;
+  }
+}
+</pre> <h3 id="setting-definitions">Setting definitions</h3> <p>Setting definitions (<code translate="no" dir="ltr">SettingDefinition</code> class) serve as templates for individual settings within a settings group. They specify the setting's fundamental characteristics, such as whether the setting is shared across all users, specific to each user, or managed externally (passthrough).</p> <p>Importantly, setting definitions also define any constraints on the setting's value, such as minimum and maximum values, allowable increments, or a restricted set of options. These constraints lead to data integrity and consistency for each setting.</p> 
+<pre>// The definition of a setting, along with its properties such as type and constraints
+message SettingDefinition {
+  // Required.
+  SettingKind kind = 1;
+
+  // Required.
+  SettingWithConstraints setting_with_constraints = 2;
+}
+
+enum SettingKind {
+  // A setting which is applied for all vehicle users.
+  SHARED = 0;
+  // Store the value of the setting for each vehicle user separately.
+  PER_USER = 1;
+  // UserControllableService is fully responsible for the storage of PASSTHROUGH setting.
+  // User Preferences only notifies UserControllableService when the value is explicitly set by
+  // user. User Preferences does not attempt to request changes based on user change or service
+  // registration.
+  PASSTHROUGH = 2;
+};
+
+message SettingWithConstraints {
+  // Required
+  Setting setting = 1;
+
+  // Required.
+  // Defines restrictions on the setting's value
+  oneof constraints {
+    FloatConstraints float_constraints = 2;
+    Int32Constraints int32_constraints = 3;
+    Int64Constraints int64_constraints = 4;
+    EnumConstraints enum_constraints = 5;
+  }
+}
+
+message Int32Constraints {
+  // The minimum value that a setting can have.
+  optional int32 min_value = 1;
+  // The maximum value that a setting can have.
+  optional int32 max_value = 2;
+  // The step by which a setting's value can be increased or decreased.
+  optional int32 step = 3;
+}
+
+message Int64Constraints {
+  // The minimum value that a setting can have.
+  optional int64 min_value = 1;
+  // The maximum value that a setting can have.
+  optional int64 max_value = 2;
+  // The step by which a setting's value can be increased or decreased.
+  optional int64 step = 3;
+}
+
+message FloatConstraints {
+  // The minimum value that a setting can have.
+  optional float min_value = 1;
+  // The maximum value that a setting can have.
+  optional float max_value = 2;
+  // The step by which a setting's value can be increased or decreased.
+  optional float step = 3;
+}
+
+message EnumConstraints {
+  // Required.
+  // List of unique values sorted in ascending order.
+  repeated int32 possible_values = 1;
+}
+</pre> <h2 id="example-settings-update">Example sequence of events when a user updates a setting</h2> <p>This example illustrates the sequence of events occur when a user uses the Android Automotive OS (AAOS) in-vehicle infotainment (IVI) to update a setting:</p> <p><img src="https://source.android.com/static/docs/automotive/sdv/images/sdv-user-preferences-01.png" alt="Events when user changes
+setting" class="screenshot android-image-dark-theme-background"> </p> <p><strong>Figure 1.</strong> Events when a user changes a setting.</p> <h2 id="example-start-sequence">Example sequence of events when a vehicle is starting</h2> <p>This example illustrates how SDV User Preferences applies a user's preferred settings when a vehicle is starting:</p> <p><img src="https://source.android.com/static/docs/automotive/sdv/images/sdv-user-preferences-02.png" alt="Events when vehicle is
+starting" class="screenshot android-image-dark-theme-background"> </p> <p><strong>Figure 2.</strong> Events when a vehicle is starting.</p><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://source.android.com/docs/automotive/sdv/core-areas/automotive-services/user-preferences" class="_attribution-link">https://source.android.com/docs/automotive/sdv/core-areas/automotive-services/user-preferences</a>
+  </p>
+</div>

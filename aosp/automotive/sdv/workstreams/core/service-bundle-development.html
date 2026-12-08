@@ -1,10 +1,17 @@
 <h1>Quick start: Create and execute SDV service bundles</h1>  <p>This page shows you how to create an <a href="../../core-areas/what-service">SDV service bundle</a>, pack it into the <a href="../../../../core/ota/apex">APEX file format</a>, and execute it on a virtual Cuttlefish device. The primary units of code execution on the SDV system are the service bundles. Service bundles provide lifecycle methods that the system executes when the system state changes. You can find this sample in the repository under <code translate="no" dir="ltr">system/software_defined_vehicle/samples/quickstart</code>.</p> <aside class="tip"><strong>Tip:</strong><span> In the prebuilt Android 17 cloud workstation on Google Cloud Workstations, the AOSP source tree is synced at <code translate="no" dir="ltr">~/Workspace/aaos-26q2</code> with <code translate="no" dir="ltr">vsidlc</code> and compiled dual-VM targets (<code translate="no" dir="ltr">sdv_media_har_cf</code> in <code translate="no" dir="ltr">out/</code> and <code translate="no" dir="ltr">sdv_ivi_cf_ds</code> in <code translate="no" dir="ltr">out-ivi/</code>). The standalone <code translate="no" dir="ltr">sdv_core_cf</code> target used on this page isn't precompiled in that snapshot: run <code translate="no" dir="ltr">export OUT_DIR=out-core</code> in a new terminal before Step 1 (<code translate="no" dir="ltr">source build/envsetup.sh</code> and <code translate="no" dir="ltr">lunch</code>) so you preserve the warm <code translate="no" dir="ltr">out/</code> build graph, expect a 30 to 60 minute initial Soong build in Step 7 (<code translate="no" dir="ltr">m</code>), use unique package and module names if creating a second catalog alongside <code translate="no" dir="ltr">system/software_defined_vehicle/samples/quickstart</code>, and stop any running dual-VM session (<code translate="no" dir="ltr">clear_2vm</code>) before starting <code translate="no" dir="ltr">sdv-cf</code> in Step 8. To iterate in under a minute without a full image build, modify the preinstalled <code translate="no" dir="ltr">AirbagTester</code> bundle instead as shown in <a href="../../getting-started/development-environment/cloud#iterate-service-bundles">Modify and deploy SDV service bundles</a>. For setup details, see <a href="../../getting-started/development-environment/cloud">Cloud development</a>.</span></aside> <ol> <li>
-<p>Set up your build environment</p> <p>From within your working directory, source the <code translate="no" dir="ltr">envsetup.sh</code> script to set up your build environment, set Cuttlefish as build target, and build the <a href="../../core-areas/vsidl"><code translate="no" dir="ltr">vsidlc</code></a> code generator:</p> 
+<p>Set up your build environment</p> <p>From within your working directory, source the <code translate="no" dir="ltr">envsetup.sh</code> script to set up your build environment, select the SDV Core Cuttlefish build target for your release, and build the <a href="../../core-areas/vsidl"><code translate="no" dir="ltr">vsidlc</code></a> code generator:</p> <ul> <li>
+<p><strong>On Android 17 QPR2 and higher:</strong></p> 
+<pre>source build/envsetup.sh
+lunch aosp_cf_x86_64_sdv_core-aosp_current-userdebug
+m vsidlc
+</pre>
+</li> <li>
+<p><strong>On Android 17:</strong></p> 
 <pre>source build/envsetup.sh
 lunch sdv_core_cf-aosp_current-userdebug
 m vsidlc
 </pre>
-<aside class="note"><strong>Note:</strong><span> Because <code translate="no" dir="ltr">lunch</code> is defined by <code translate="no" dir="ltr">build/envsetup.sh</code>, you must run <code translate="no" dir="ltr">source build/envsetup.sh</code> once per shell and before the <code translate="no" dir="ltr">lunch</code> command.</span></aside>
+</li> </ul> <aside class="note"><strong>Note:</strong><span> Because <code translate="no" dir="ltr">lunch</code> is defined by <code translate="no" dir="ltr">build/envsetup.sh</code>, you must run <code translate="no" dir="ltr">source build/envsetup.sh</code> once per shell and before the <code translate="no" dir="ltr">lunch</code> command.</span></aside>
 </li> <li>
 <p>Define your architecture by creating a folder named <code translate="no" dir="ltr">my_catalog</code> with these files:</p> <ul> <li>
 <p><code translate="no" dir="ltr">tire.proto</code>: Defines the data structure you are sending:</p> 
@@ -29,7 +36,7 @@ service TireService {
 }
 </pre>
 </li> <li>
-<p><code translate="no" dir="ltr">architecture.vsidl</code>: Defines the service bundles and their communication (for syntax highlighting, validation, and autocompletion in Android Studio for Platform, see <a href="../../getting-started/ide-setup#vsidl">Edit VSIDL files</a>):</p> 
+<p><code translate="no" dir="ltr">architecture.vsidl</code>: Defines the service bundles and their communication. On Android 17 QPR2 and higher, you can also declare <code translate="no" dir="ltr">apex</code> and <code translate="no" dir="ltr">host</code> system graph blocks in <code translate="no" dir="ltr">architecture.vsidl</code> so <code translate="no" dir="ltr">vsidlc</code> generates APEX packaging rules, orchestration files, and least-privilege <code translate="no" dir="ltr">permissions.textproto</code> policies directly from your catalog. For more information, see <a href="../../getting-started/ide-setup#vsidl">Edit VSIDL files</a> and <a href="../../core-areas/vsidl/system-graph">Define the system graph</a>:</p> 
 <pre>package: "com.android.sdv.sample.quickstart"
 
 service_bundle {
@@ -96,7 +103,11 @@ filegroup {
 <p>Generate a skeleton implementation and config files by running:</p> 
 <pre>vsidlc -c /path/to/catalog -o /path/to/output --services --apex
 </pre>
-</li> <li><p>For each service bundle, find the Rust implementation in <code translate="no" dir="ltr"><var class="edit" scope="/path/to/output" translate="no">/path/to/output</var>/services/<var class="edit" scope="ServiceBundleName" translate="no">ServiceBundleName</var>/src/main.rs</code>.</p></li> <li>
+</li> <li>
+<p>Locate the generated Rust implementation and build artifacts for your release:</p> <ul> <li>
+<strong>On Android 17 QPR2 and higher:</strong> <code translate="no" dir="ltr">vsidlc</code> enables genrule mode by default, writes generated build rules and configurations under <code translate="no" dir="ltr">&lt;output&gt;/generated/{rust,apex,vm,services}</code> (with the main genrule <code translate="no" dir="ltr">Android.bp</code> in <code translate="no" dir="ltr">&lt;output&gt;/generated/rust/Android.bp</code>), auto-generates APEX rules and least-privilege <code translate="no" dir="ltr">permissions.textproto</code> files when VSIDL defines <code translate="no" dir="ltr">apex</code> or <code translate="no" dir="ltr">host</code> blocks (or when <code translate="no" dir="ltr">--apex</code> is passed), and isolates modifiable Rust code under <code translate="no" dir="ltr">--hwc &lt;path&gt;</code> (default: <code translate="no" dir="ltr">&lt;output&gt;/hwc/services/&lt;package_path&gt;/&lt;ServiceBundleName&gt;/src/main.rs</code>). Manual <code translate="no" dir="ltr">Android.bp</code> and <code translate="no" dir="ltr">.textproto</code> bundles from Android 17 remain backward compatible; however, default authorization on <code translate="no" dir="ltr">sdv-cf</code> (<code translate="no" dir="ltr">-z=permissions_only</code>) switched from <code translate="no" dir="ltr">Lenient</code> to <code translate="no" dir="ltr">PermissionsOnly</code>, so bundles without a <code translate="no" dir="ltr">permissions.textproto</code> policy are denied at run time unless <code translate="no" dir="ltr">sdv.authz.enable=acls_only</code> is set.</li> <li>
+<strong>On Android 17:</strong> <code translate="no" dir="ltr">vsidlc</code> writes generated files under <code translate="no" dir="ltr">&lt;output&gt;/generated_rs/</code>, <code translate="no" dir="ltr">&lt;output&gt;/apex/</code>, and <code translate="no" dir="ltr">&lt;output&gt;/configs/</code>, and places each service bundle's Rust skeleton in <code translate="no" dir="ltr">&lt;output&gt;/services/&lt;ServiceBundleName&gt;/src/main.rs</code>.</li> </ul>
+</li> <li>
 <p>By default, the generated implementation creates messages with default values and sends them between publishers and subscribers or RPC clients and servers. To modify this behavior, look for the <code translate="no" dir="ltr">TODO</code> comments in <code translate="no" dir="ltr">main.rs</code> and adjust them to your preferences. For example:</p> <p> <code translate="no" dir="ltr">rust
   async fn handle_tire_pressure_pressure_publisher(publisher: sdv::mw::Publisher&lt;TirePressure&gt;) {
       loop {
@@ -109,16 +120,27 @@ filegroup {
       }
   }</code></p>
 </li> <li>
-<p>To include your bundle in the system image, add the generated APEX module name to your product makefile.</p> <ol> <li><p>Open your product makefile (for example, <code translate="no" dir="ltr">device/google/sdv/sdv_core_base/sdv_samples_core_services.mk</code>).</p></li> <li>
-<p>Add the module to <code translate="no" dir="ltr">PRODUCT_PACKAGES</code> by adding:</p> 
+<p>To include your bundle in the system image, add the generated APEX module name to your product makefile.</p> <ol> <li><p>Open your product makefile (for example, <code translate="no" dir="ltr">device/google/sdv/sdv_core_base/sdv_samples_core.mk</code> on Android 17 QPR2 and higher, or <code translate="no" dir="ltr">device/google/sdv/sdv_core_base/sdv_samples_core_services.mk</code> on Android 17).</p></li> <li>
+<p>Add the APEX, VSIDL configuration, and orchestration modules to <code translate="no" dir="ltr">PRODUCT_PACKAGES</code>:</p> <ul> <li>
+<p><strong>On Android 17 QPR2 and higher:</strong> For the quickstart sample, <code translate="no" dir="ltr">sdv_samples_core.mk</code> already includes <code translate="no" dir="ltr">com.android.sdv.sample.quickstart</code>:</p> 
+<pre>PRODUCT_PACKAGES += com.android.sdv.sample.quickstart
+PRODUCT_PACKAGES += vm_quickstart_vsidl_config
+PRODUCT_PACKAGES += vm_quickstart_orchestration_configurations
+</pre>
+</li> <li>
+<p><strong>On Android 17:</strong></p> 
 <pre>PRODUCT_PACKAGES += com.android.sdv.sample.quickstart
 PRODUCT_PACKAGES += com_android_sdv_sample_quickstart_orchestration_configurations
 </pre>
+</li> </ul>
 </li> </ol>
 </li> <li>
 <p>Build the initial system image so the device includes the new APEX and its signing key:</p> 
 <pre>m
-</pre> <p>When the system image includes the APEX (or preinstalls its public signing key in <code translate="no" dir="ltr">/product/etc/brand_new_apex/</code>), you don't need to rebuild the full system image for subsequent changes inside the APEX (service bundle code and bundle-scoped configurations; editing <code translate="no" dir="ltr">/system/etc/orch/</code> files such as <code translate="no" dir="ltr">vm_quickstart_orch_config.textproto</code> still requires rebuilding the system image with <code translate="no" dir="ltr">m</code>). You can deploy iterative APEX updates from the <code translate="no" dir="ltr">apex/Android.bp</code> gutter icon in Android Studio for Platform, or increment <code translate="no" dir="ltr">"version"</code> in <code translate="no" dir="ltr">apex_manifest.json</code>, build only your APEX module (<code translate="no" dir="ltr">m com.android.sdv.sample.quickstart</code>), and stage the updated APEX over <code translate="no" dir="ltr">adb</code>. For more information, see <a href="../../getting-started/ide-setup#build-deploy-apex">Deploy SDV service bundles</a> and <a href="../../core-areas/vsidl/create-apex#fast-updates">Fast service bundle updates during development</a>.</p>
+</pre> <p>When the system image includes the APEX (or preinstalls its public signing key in <code translate="no" dir="ltr">/product/etc/brand_new_apex/</code>), you don't need to rebuild the full system image for subsequent changes inside the APEX (service bundle code and bundle-scoped configurations; editing <code translate="no" dir="ltr">/system/etc/orch/</code> files such as <code translate="no" dir="ltr">vm_quickstart_orch_config.textproto</code> still requires rebuilding the system image or remounting):</p> <ul> <li>
+<strong>In ASfP:</strong> Deploy iterative APEX updates from the <code translate="no" dir="ltr">Android.bp</code> gutter icon next to your <code translate="no" dir="ltr">apex {</code> module. ASfP APEX deploys update preinstalled <code translate="no" dir="ltr">/product/apex/</code> bundles, whereas brand-new bundles require pushing with <code translate="no" dir="ltr">adb remount</code> or building the full system image first.</li> <li>
+<strong>On Android 17 QPR2 and higher:</strong> On <code translate="no" dir="ltr">userdebug</code> and <code translate="no" dir="ltr">eng</code> builds, run <code translate="no" dir="ltr">adb root &amp;&amp; adb remount -R</code>, build <code translate="no" dir="ltr">m com.android.sdv.sample.quickstart</code>, push the APEX to <code translate="no" dir="ltr">/product/apex/</code>, and run <code translate="no" dir="ltr">adb reboot</code>.</li> <li>
+<strong>On Android 17 (and for staged OTA verification):</strong> Increment <code translate="no" dir="ltr">version</code> in <code translate="no" dir="ltr">apex_manifest.json</code>, build <code translate="no" dir="ltr">m com.android.sdv.sample.quickstart</code>, push the APEX to <code translate="no" dir="ltr">/data/mydir/</code>, and stage the update with <code translate="no" dir="ltr">sdv_update_manager_client</code>.</li> </ul> <p>For more information, see <a href="../../getting-started/ide-setup#build-deploy-apex">Deploy SDV service bundles</a> and <a href="../../core-areas/vsidl/create-apex#fast-updates">Fast service bundle updates during development</a>.</p>
 </li> <li>
 <p>Run and verify the service bundle execution:</p> <ol> <li>
 <p>Start a virtual Cuttlefish device:</p> 
@@ -145,7 +167,7 @@ adb reboot
 </li> <li>
 <p>Verify the execution of the service bundle:</p> 
 <pre>adb logcat *:F com_android_sdv_sample_quickstart_Manager_instance:* com_android_sdv_sample_quickstart_Monitor_instance:*
-</pre> <p>This command displays logs that show the service bundles exchanging messages:</p> 
+</pre> <p>This command displays logs showing the service bundles exchanging messages:</p> 
 <pre>03-30 13:41:31.505   967   976 I com_android_sdv_sample_quickstart_Manager_instance: sdv_lm_manager: Publishing on TirePressure#PRESSURE
 03-30 13:41:31.505   983   991 I com_android_sdv_sample_quickstart_Monitor_instance: sdv_lm_monitor: Received message on TirePressure#PRESSURE: [TirePressure { pressure: 0, special_fields: SpecialFields { unknown_fields: UnknownFields { fields: None }, cached_size: CachedSize { size: 0 } } }]
 03-30 13:41:31.626   983   991 I com_android_sdv_sample_quickstart_Monitor_instance: sdv_lm_monitor: Sending request on Monitor/TireService
@@ -153,7 +175,7 @@ adb reboot
 03-30 13:41:31.627   983   991 I com_android_sdv_sample_quickstart_Monitor_instance: sdv_lm_monitor: Received response on Monitor/TireService: TireInfoResponse { serial_number: "", max_pressure: 0, special_fields: SpecialFields { unknown_fields: UnknownFields { fields: None }, cached_size: CachedSize { size: 0 } } }
 </pre>
 </li> </ol>
-</li> </ol> <h2 id="whats-next">What's next</h2> <p>Learn more about the <a href="../../core-areas/vsidl">Vehicle Services Interface Definition Language (VSIDL)</a> and how to define your own service bundles from scratch.</p><div class="_attribution">
+</li> </ol> <h2 id="whats-next">What's next</h2> <p>For more information about defining your own service bundles from scratch, see <a href="../../core-areas/vsidl">VSIDL and middleware overview</a> and <a href="../../core-areas/vsidl/system-graph">Define the system graph</a>.</p><div class="_attribution">
   <p class="_attribution-p">
     &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
     <a href="https://source.android.com/docs/automotive/sdv/workstreams/core/service-bundle-development" class="_attribution-link">https://source.android.com/docs/automotive/sdv/workstreams/core/service-bundle-development</a>

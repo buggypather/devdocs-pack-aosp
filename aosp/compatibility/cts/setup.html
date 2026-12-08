@@ -70,7 +70,16 @@
 </pre>
 </li> <li>
 <p>Follow the instructions in the <a href="https://android.googlesource.com/platform/cts/+/android17-qpr2-release/tools/mcts/download_mcts.sh"><code translate="no" dir="ltr">download_mcts.sh</code> script</a> to download the Mainline CTS files.</p> <p>The download takes at least 10 minutes, depending on your network speed.</p>
-</li> </ol> <h2 id="shim-packages-table">Shim packages</h2> <p>The following table lists the packages available for each device version and architecture:</p> <table> <tr> <th style="width:20%">Device Version</th> <th colspan="2">Packages (if APEX supported)</th> <th colspan="2">Packages (if APEX isn't supported)</th> </tr> <tr> <th> </th> <th>ARM </th> <th>x86 </th> <th>ARM </th> <th>x86 </th> </tr> <tr> <td>Android 17 </td> <td>
+</li> </ol> <h2 id="shim-packages-table">Shim packages</h2> <p>The following table lists the packages available for each device version and architecture:</p> <table> <tr> <th style="width:20%">Device Version</th> <th colspan="2">Packages (if APEX supported)</th> <th colspan="2">Packages (if APEX isn't supported)</th> </tr> <tr> <th> </th> <th>ARM </th> <th>x86 </th> <th>ARM </th> <th>x86 </th> </tr> <tr> <td>Android 17 QPR2 </td> <td>
+<a href="https://android.googlesource.com/platform/system/apex/+/refs/heads/android17-qpr2-release/shim/prebuilts/arm/com.android.apex.cts.shim.v1.apex"> <code translate="no" dir="ltr">17-qpr2-arm-release</code></a> </td> <td>
+<a href="https://android.googlesource.com/platform/system/apex/+/refs/heads/android17-qpr2-release/shim/prebuilts/x86/com.android.apex.cts.shim.v1.apex"><code translate="no" dir="ltr">
+   android17-qpr2-x86-release</code></a> </td> <td>
+<a href="https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-qpr2-release/packages/CtsShim/apk/arm/CtsShim.apk"><code translate="no" dir="ltr">
+   android17-qpr2-arm-CtsShim.apk</code></a> <p><a href="https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-qpr2-release/packages/CtsShim/apk/arm/CtsShimPriv.apk"><code translate="no" dir="ltr">
+android17-qpr2-arm-CtsShimPriv.apk</code></a></p> </td> <td>
+<a href="https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-qpr2-release/packages/CtsShim/apk/x86/CtsShim.apk"><code translate="no" dir="ltr">
+   android17-qpr2-x86-CtsShim.apk</code></a> <p><a href="https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-qpr2-release/packages/CtsShim/apk/x86/CtsShimPriv.apk"><code translate="no" dir="ltr">
+android17-qpr2-x86-CtsShimPriv.apk</code></a></p> </td> </tr> <tr> <td>Android 17 </td> <td>
 <a href="https://android.googlesource.com/platform/system/apex/+/refs/heads/android17-release/shim/prebuilts/arm/com.android.apex.cts.shim.v1.apex"> <code translate="no" dir="ltr">17-arm-release</code></a> </td> <td>
 <a href="https://android.googlesource.com/platform/system/apex/+/refs/heads/android17-release/shim/prebuilts/x86/com.android.apex.cts.shim.v1.apex"><code translate="no" dir="ltr">
    android17-x86-release</code></a> </td> <td>

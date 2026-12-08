@@ -13,7 +13,7 @@ message SampleServiceBundleConfig
  some.nested.package.SomeNestedMessage nested_package = 9;
  bytes bytes_parameter = 10;
 }
-</pre> <h3 id="config-identifier">Configuration identifier</h3> <p>Each configuration has a unique identifier. This identifier consists of the fully qualified instance name of the service bundle owner and a configuration name. A configuration name must be human-readable, unique per service bundle, and follow the naming standards defined in <a href="../naming-conventions">Service bundle naming conventions</a>, such as <code translate="no" dir="ltr">shared</code>, <code translate="no" dir="ltr">private</code>, <code translate="no" dir="ltr">diagnostics</code>, and <code translate="no" dir="ltr">calibration</code>.</p> <p>Restrictions:</p> <ul> <li>The instance name must start with a letter.</li> <li>All characters must be lower alphanumeric or a hyphen.</li> <li>Hyphens in the name must not appear consecutively more than once.</li> <li>The configuration name must not end with a hyphen.</li> <li>The configuration name must not be longer than 48 characters.</li> <li>Configuration names must be unique on the same VM for the same service bundle.</li> </ul> <p>Before 26Q2, the configuration ID is defined as follows:</p> 
+</pre> <h3 id="config-identifier">Configuration identifier</h3> <p>Each configuration has a unique identifier. This identifier consists of the fully qualified instance name of the service bundle owner and a configuration name. A configuration name must be human-readable, unique per service bundle, and follow the naming standards defined in <a href="../naming-conventions">Service bundle naming conventions</a>, such as <code translate="no" dir="ltr">shared</code>, <code translate="no" dir="ltr">private</code>, <code translate="no" dir="ltr">diagnostics</code>, and <code translate="no" dir="ltr">calibration</code>.</p> <p>Restrictions:</p> <ul> <li>The instance name must start with a letter.</li> <li>All characters must be lower alphanumeric or a hyphen.</li> <li>Hyphens in the name must not appear consecutively more than once.</li> <li>The configuration name must not end with a hyphen.</li> <li>The configuration name must not be longer than 48 characters.</li> <li>Configuration names must be unique on the same VM for the same service bundle.</li> </ul> <p>The configuration ID is defined in <code translate="no" dir="ltr">configuration.proto</code> as follows:</p> 
 <pre>// Unique identifier for the config.
 message ConfigId {
   // The FQIN of the service bundle that owns the configuration.
@@ -81,7 +81,7 @@ bool is_rgb = 6;
 service_bundle {
   name: "SampleOemConCalClientServiceBundle"
   client {
-    service: "com.sdv.google.concal.ConCalRegistrationService"
+    service: "com.android.sdv.concal.ConCalRegistrationService"
   }
 }
 
