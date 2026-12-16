@@ -114,13 +114,42 @@ if (focusOwnerPackageNames == null || focusOwnerPackageNames.isEmpty()) {
        // returned in focusOwnerPackageNames
 }
 
-...</pre> <h3 id="template-apps-focus">Identify template apps</h3> <p>For template-based navigation apps that use the Car App library, <code translate="no" dir="ltr">CarAppFocusManager#getAppTypeOwner()</code> returns the host's package name (for example, <code translate="no" dir="ltr">com.google.android.apps.automotive.templates.host</code>) because the host holds the system focus on behalf of the client app.</p> <p>To identify the navigating client app, OEMs can extract the package name from the navigation state bundle sent with <code translate="no" dir="ltr">CarNavigationStatusManager</code>. The package name is stored under the key <code translate="no" dir="ltr">active_app_package_name</code> in the bundle received by <code translate="no" dir="ltr">NavigationRenderer#onNavigationStateChanged(Bundle)</code>:</p> 
+...</pre> <h3 id="template-apps-focus">Identify template apps</h3> <p>For template-based navigation apps that use the Car App library, <code translate="no" dir="ltr">CarAppFocusManager#getAppTypeOwner()</code> returns the host's package name (for example, <code translate="no" dir="ltr">com.google.android.apps.automotive.templates.host</code>) because the host holds the system focus on behalf of the client app.</p> <p>To identify the navigating client app, an <code translate="no" dir="ltr">InstrumentClusterRenderingService</code> implementation can read the package name from the navigation state bundle sent with <code translate="no" dir="ltr">CarNavigationStatusManager</code>. The package name is stored under the key <code translate="no" dir="ltr">active_app_package_name</code> in the bundle passed to <code translate="no" dir="ltr">NavigationRenderer#onNavigationStateChanged(Bundle)</code> while a template app owns navigation focus. The key is absent while a non-template navigation app is navigating, and is removed when the template app stops navigating. Because some host versions still include the key in the last update sent when navigation ends, also listen for navigation focus changes with <code translate="no" dir="ltr">CarAppFocusManager</code> to detect when navigation ends.</p> <aside class="note"><strong>Note:</strong> <code translate="no" dir="ltr">CarService</code> delivers this bundle only to the bound <code translate="no" dir="ltr">InstrumentClusterRenderingService</code>. Other system components, such as System UI bars or navigation banners on the center display, don't receive it. To show or return to the navigating app in those components, forward the package name from your rendering service and resolve the app's label, icon, and launch intent for the current user. Clients of <code translate="no" dir="ltr">ClusterHomeManager</code> receive only the serialized navigation state and don't receive this key.</aside> 
 <pre>// In your NavigationRenderer implementation
+private String mNavigatingAppPackage;
+private UserHandle mNavigatingAppUser;
+
 @Override
-public void onNavigationStateChanged(Bundle bundle) {
-    if (bundle.containsKey("active_app_package_name")) {
-        String activeAppPackage = bundle.getString("active_app_package_name");
-        // Use the package name to identify the navigating app (e.g., com.waze)
+public void onNavigationStateChanged(@Nullable Bundle bundle) {
+    String activeAppPackage =
+            bundle == null ? null : bundle.getString("active_app_package_name");
+    if (TextUtils.isEmpty(activeAppPackage)) {
+        // No template app is navigating. Clear any displayed app metadata and, if
+        // navigation focus is still held, fall back to
+        // CarAppFocusManager#getAppTypeOwner(APP_FOCUS_TYPE_NAVIGATION).
+        mNavigatingAppPackage = null;
+        clearNavigatingAppInfo();
+        return;
+    }
+    // This callback runs on the main thread for every navigation state update,
+    // so only resolve app metadata when the navigating app or user changes.
+    UserHandle currentUser = UserHandle.of(ActivityManager.getCurrentUser());
+    if (activeAppPackage.equals(mNavigatingAppPackage)
+            &amp;&amp; currentUser.equals(mNavigatingAppUser)) {
+        return;
+    }
+    mNavigatingAppPackage = activeAppPackage;
+    mNavigatingAppUser = currentUser;
+    // InstrumentClusterRenderingService runs as the system user, while template
+    // apps are installed for the current user.
+    PackageManager pm = createContextAsUser(currentUser, /* flags= */ 0).getPackageManager();
+    try {
+        ApplicationInfo appInfo = pm.getApplicationInfo(activeAppPackage, /* flags= */ 0);
+        CharSequence appLabel = pm.getApplicationLabel(appInfo);
+        Drawable appIcon = pm.getApplicationIcon(appInfo);
+        // Show appLabel and appIcon instead of the host's label and icon.
+    } catch (PackageManager.NameNotFoundException e) {
+        clearNavigatingAppInfo();
     }
 }</pre> <h2 id="sample-app">Appendix: Use the sample app</h2> <p>AOSP provides a sample app that implements the Navigation State API.</p> <p>To run this sample app:</p> <ol> <li>Build and flash Android Auto on a supported HU. Use the Android building and flashing instructions specific to your device. For instructions, see <a href="../../setup/create/devices">Using Reference Boards</a>.</li> <li>Connect a physical secondary display to the HU (if supported) or turn on the virtual secondary HU: <ol> <li>Select <strong>Developer Mode</strong> in the Settings app.</li> <li>Go to <strong>Settings &gt; System &gt; Advanced &gt; Developer options &gt; Simulate secondary displays</strong>.</li> </ol> </li> <li>Reboot the HU</li> <li>To launch the KitchenSink app:<ol> <li>Open the drawer.</li> <li>Go to <strong>Inst. Cluster</strong>.</li> <li>Click <strong>START METADATA</strong>.</li> </ol> </li> </ol> <p>KitchenSink requests NAVIGATION focus, which instructs the <code translate="no" dir="ltr">DirectRenderingCluster</code> service to display a mocked-up user interface on the Instrument Cluster.</p><div class="_attribution">
   <p class="_attribution-p">

@@ -43,7 +43,7 @@ app" class="android-image-dark-theme-background"> </p> <p><strong>Figure 3.</str
   &lt;dimen name="pin_pad_row_spacing"&gt;10dp&lt;/dimen&gt;
   &lt;dimen name="pin_pad_col_spacing"&gt;12dp&lt;/dimen&gt;
 &lt;/resources&gt;
-</pre> <h2 id="suspend-to-ram">Support suspend-to-RAM</h2> <p>To support suspend-to-RAM, you must add the App Lock service to <a href="https://cs.android.com/android/platform/superproject/main/+/main:packages/services/Car/service/res/values/config.xml;l=337;drc=864eb1f09f084f778008b11308351a9c8a2dc0a4"><code translate="no" dir="ltr">config_earlyStartupServices</code></a>:</p> 
+</pre> <h2 id="suspend-to-ram">Support suspend-to-RAM</h2> <p>To support suspend-to-RAM, you must add the App Lock service to <a href="https://cs.android.com/android/platform/superproject/+/android-latest-release:packages/services/Car/service/res/values/config.xml;l=337;drc=864eb1f09f084f778008b11308351a9c8a2dc0a4"><code translate="no" dir="ltr">config_earlyStartupServices</code></a>:</p> 
 <pre>&lt;string-array translatable="false" name="config_earlyStartupServices"&gt;
     &lt;!-- App Lock Persistent Background Service --&gt;
     &lt;item&gt;com.android.car.sensitiveapplock/.service.PersistentBackgroundService#bind=bind,user=foreground,trigger=userUnlocked&lt;/item&gt;

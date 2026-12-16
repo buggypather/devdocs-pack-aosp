@@ -1,0 +1,96 @@
+<h1>Network data source</h1>  <p>The network data source is a built-in Software-Defined Vehicle (SDV) Telemetry <a href="../../data-sources#built-in-data-sources">data source</a> on In-Vehicle Infotainment (IVI) targets. The network data source collects device-wide and per-user ID (UID) network usage statistics across supported network transports through <a href="https://developer.android.com/reference/android/app/usage/NetworkStatsManager"><code translate="no" dir="ltr">NetworkStatsManager</code></a> on demand.</p> <p>The following table summarizes the key properties of the network data source:</p> <table> <thead> <tr> <th>Property</th> <th>Value</th> </tr> </thead> <tbody> <tr> <td>Supported platform</td> <td>IVI</td> </tr> <tr> <td>Supported <code translate="no" dir="ltr">connection_type</code>
+</td> <td><code translate="no" dir="ltr">ON_DEMAND</code></td> </tr> <tr> <td>Parameters</td> <td>
+<code translate="no" dir="ltr">transport_type</code> (optional), <code translate="no" dir="ltr">oem_managed</code> (optional)</td> </tr> <tr> <td>Output message</td> <td><code translate="no" dir="ltr">google.sdv.telemetry.data_sources.NetworkData</code></td> </tr> </tbody> </table> <aside class="note"><strong>Note:</strong><span> The network data source supports only <code translate="no" dir="ltr">ON_DEMAND</code> connections. It doesn't support <code translate="no" dir="ltr">SUBSCRIPTION</code>, <code translate="no" dir="ltr">sub_sampling_interval</code>, <code translate="no" dir="ltr">fetch_last_message</code>, or data triggers. To sample network metrics at regular intervals, trigger an aggregator or report configuration with a <a href="../../write-metrics-configurations#periodic-trigger">periodic trigger</a>.</span></aside> <h2 id="data-inputs">Data inputs</h2> <p>Each time an expression in an active <a href="../../metrics-configuration">metrics configuration</a> evaluates the network data source, the data source records a UTC timestamp and queries <code translate="no" dir="ltr">NetworkStatsManager</code> on the IVI host for cumulative network usage statistics up to the current time.</p> <p>For each queried transport type (Wi-Fi, cellular, Ethernet, and Bluetooth), the network data source collects the following metrics:</p> <ul> <li>
+<strong>Device-wide network summaries</strong>: Reports aggregate network usage across the device for each transport type.</li> <li>
+<strong>Per-UID network metrics</strong>: Reports <a href="https://developer.android.com/reference/android/app/usage/NetworkStats.Bucket"><code translate="no" dir="ltr">NetworkStats.Bucket</code></a> byte and packet counts for each UID, broken down by app state, traffic tag, roaming, metered status, and default-network status.</li> </ul> <h2 id="parameters">Parameters</h2> <p>When defining the network data source in the <a href="../../write-metrics-configurations">Metrics Configuration Generator (MCG)</a>, you can optionally specify <code translate="no" dir="ltr">transport_type</code> and <code translate="no" dir="ltr">oem_managed</code> to filter the queried network statistics. If you omit either parameter, the network data source queries all supported transports and includes both OEM-managed and non-OEM-managed networks.</p> <p>The following table describes the parameters for the network data source in MCG:</p> <table> <thead> <tr> <th>Parameter</th> <th>Type</th> <th>Description</th> </tr> </thead> <tbody> <tr> <td><code translate="no" dir="ltr">transport_type</code></td> <td><code translate="no" dir="ltr">string</code></td> <td>Filters the network transport type to query. Supported values are <code translate="no" dir="ltr">TRANSPORT_UNSPECIFIED</code> (all supported transports, default), <code translate="no" dir="ltr">TRANSPORT_CELLULAR</code>, <code translate="no" dir="ltr">TRANSPORT_WIFI</code>, <code translate="no" dir="ltr">TRANSPORT_BLUETOOTH</code>, and <code translate="no" dir="ltr">TRANSPORT_ETHERNET</code>.</td> </tr> <tr> <td><code translate="no" dir="ltr">oem_managed</code></td> <td><code translate="no" dir="ltr">string</code></td> <td>Filters by OEM-managed network status matching <code translate="no" dir="ltr">NetworkTemplate</code> <code translate="no" dir="ltr">OEM_MANAGED_*</code> constants. Supported values are <code translate="no" dir="ltr">OEM_MANAGED_YES</code> (any OEM-managed network), <code translate="no" dir="ltr">OEM_MANAGED_ALL</code> (both OEM-managed and non-OEM-managed networks, default), <code translate="no" dir="ltr">OEM_MANAGED_NO</code> (non-OEM-managed networks only), <code translate="no" dir="ltr">OEM_MANAGED_PAID</code> (OEM-paid networks only), and <code translate="no" dir="ltr">OEM_MANAGED_PRIVATE</code> (OEM-private networks only).</td> </tr> </tbody> </table> <h2 id="output-schema">Output schema</h2> <p>Each <code translate="no" dir="ltr">ON_DEMAND</code> read produces a <code translate="no" dir="ltr">google.sdv.telemetry.data_sources.NetworkData</code> protobuf message.</p> <p>The following table describes the top-level fields of <code translate="no" dir="ltr">NetworkData</code>:</p> <table> <thead> <tr> <th>Field</th> <th>Type</th> <th>Description</th> </tr> </thead> <tbody> <tr> <td><code translate="no" dir="ltr">timestamp</code></td> <td><a href="https://protobuf.dev/reference/protobuf/google.protobuf/#timestamp"><code translate="no" dir="ltr">google.protobuf.Timestamp</code></a></td> <td>Records the UTC timestamp when the network data source reads the network usage snapshot.</td> </tr> <tr> <td><code translate="no" dir="ltr">network_stats</code></td> <td>
+<code translate="no" dir="ltr">repeated</code> <a href="#network-stats-bucket"><code translate="no" dir="ltr">NetworkStatsBucket</code></a>
+</td> <td>Lists per-UID network usage buckets across the queried transports. Remains empty if no per-UID buckets are returned.</td> </tr> <tr> <td><code translate="no" dir="ltr">device_wifi_summary</code></td> <td><a href="#network-stats-bucket"><code translate="no" dir="ltr">NetworkStatsBucket</code></a></td> <td>Contains device-wide aggregate network usage over Wi-Fi. Remains unset if Wi-Fi isn't queried or no summary is returned.</td> </tr> <tr> <td><code translate="no" dir="ltr">device_cellular_summary</code></td> <td><a href="#network-stats-bucket"><code translate="no" dir="ltr">NetworkStatsBucket</code></a></td> <td>Contains device-wide aggregate network usage over cellular networks. Remains unset if cellular isn't queried or no summary is returned.</td> </tr> <tr> <td><code translate="no" dir="ltr">device_ethernet_summary</code></td> <td><a href="#network-stats-bucket"><code translate="no" dir="ltr">NetworkStatsBucket</code></a></td> <td>Contains device-wide aggregate network usage over Ethernet. Remains unset if Ethernet isn't queried or no summary is returned.</td> </tr> <tr> <td><code translate="no" dir="ltr">device_bluetooth_summary</code></td> <td><a href="#network-stats-bucket"><code translate="no" dir="ltr">NetworkStatsBucket</code></a></td> <td>Contains device-wide aggregate network usage over Bluetooth. Remains unset if Bluetooth isn't queried or no summary is returned.</td> </tr> </tbody> </table> <aside class="note"><strong>Note:</strong><span> If a transport isn't queried or returns no device summary, the corresponding <code translate="no" dir="ltr">device_*_summary</code> field in <code translate="no" dir="ltr">NetworkData</code> remains unset.</span></aside> <h3 id="network-stats-bucket">NetworkStatsBucket</h3> <p><code translate="no" dir="ltr">NetworkStatsBucket</code> reports cumulative network usage counters and metadata for a single <code translate="no" dir="ltr">NetworkStats.Bucket</code> entry:</p> <ul> <li>For app traffic, <code translate="no" dir="ltr">uid</code> contains the Linux UID of the app.</li> <li>Special negative <code translate="no" dir="ltr">uid</code> values match <a href="https://developer.android.com/reference/android/app/usage/NetworkStats.Bucket"><code translate="no" dir="ltr">NetworkStats.Bucket</code></a> constants: <code translate="no" dir="ltr">-1</code> (<code translate="no" dir="ltr">UID_ALL</code>) for combined usage across all UIDs (such as device summaries), <code translate="no" dir="ltr">-4</code> (<code translate="no" dir="ltr">UID_REMOVED</code>) for uninstalled apps, and <code translate="no" dir="ltr">-5</code> (<code translate="no" dir="ltr">UID_TETHERING</code>) for tethering traffic.</li> </ul> <p>The following table describes the fields of <code translate="no" dir="ltr">NetworkStatsBucket</code>:</p> <table> <thead> <tr> <th>Field</th> <th>Type</th> <th>Description</th> </tr> </thead> <tbody> <tr>
+<td><code translate="no" dir="ltr">uid</code></td>
+<td><code translate="no" dir="ltr">optional int32</code></td>
+<td>App UID or special negative constant (<code translate="no" dir="ltr">-1</code>, <code translate="no" dir="ltr">-4</code>, or <code translate="no" dir="ltr">-5</code>)</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">tag</code></td>
+<td><code translate="no" dir="ltr">optional int32</code></td>
+<td>Socket accounting tag, or <code translate="no" dir="ltr">0</code> (<code translate="no" dir="ltr">TAG_NONE</code>) for untagged traffic</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">state</code></td>
+<td><code translate="no" dir="ltr">optional State</code></td>
+<td>App state during transmission (<code translate="no" dir="ltr">STATE_UNSPECIFIED</code>, <code translate="no" dir="ltr">STATE_ALL</code>, <code translate="no" dir="ltr">STATE_DEFAULT</code>, or <code translate="no" dir="ltr">STATE_FOREGROUND</code>)</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">default_network_status</code></td>
+<td><code translate="no" dir="ltr">optional DefaultNetworkStatus</code></td>
+<td>Default network status (<code translate="no" dir="ltr">DEFAULT_NETWORK_UNSPECIFIED</code>, <code translate="no" dir="ltr">DEFAULT_NETWORK_ALL</code>, <code translate="no" dir="ltr">DEFAULT_NETWORK_NO</code>, or <code translate="no" dir="ltr">DEFAULT_NETWORK_YES</code>)</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">metered</code></td>
+<td><code translate="no" dir="ltr">optional Metered</code></td>
+<td>Metered network status (<code translate="no" dir="ltr">METERED_UNSPECIFIED</code>, <code translate="no" dir="ltr">METERED_ALL</code>, <code translate="no" dir="ltr">METERED_NO</code>, or <code translate="no" dir="ltr">METERED_YES</code>)</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">roaming</code></td>
+<td><code translate="no" dir="ltr">optional Roaming</code></td>
+<td>Roaming status (<code translate="no" dir="ltr">ROAMING_UNSPECIFIED</code>, <code translate="no" dir="ltr">ROAMING_ALL</code>, <code translate="no" dir="ltr">ROAMING_NO</code>, or <code translate="no" dir="ltr">ROAMING_YES</code>)</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">rx_bytes</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Cumulative received bytes</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">tx_bytes</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Cumulative transmitted bytes</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">rx_packets</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Cumulative received packets</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">tx_packets</code></td>
+<td><code translate="no" dir="ltr">optional uint64</code></td>
+<td>Cumulative transmitted packets</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">transport_type</code></td>
+<td><code translate="no" dir="ltr">optional TransportType</code></td>
+<td>Network transport type (<code translate="no" dir="ltr">TRANSPORT_UNSPECIFIED</code>, <code translate="no" dir="ltr">TRANSPORT_CELLULAR</code>, <code translate="no" dir="ltr">TRANSPORT_WIFI</code>, <code translate="no" dir="ltr">TRANSPORT_BLUETOOTH</code>, or <code translate="no" dir="ltr">TRANSPORT_ETHERNET</code>)</td>
+</tr> </tbody> </table> <h2 id="example-metrics-configuration">Example metrics configuration</h2> <p>The following <a href="../../write-metrics-configurations">Metrics Configuration Generator (MCG)</a> request samples the network data source every 60 seconds for Wi-Fi networks and reports device-wide Wi-Fi byte totals alongside per-UID network usage buckets:</p> 
+<pre>{
+  "vs_version": "v1.0",
+  "data_sources": [
+    {
+      "name": "NetworkSource",
+      "type": {
+        "network_stats": {
+          "transport_type": "TRANSPORT_WIFI",
+          "oem_managed": "OEM_MANAGED_ALL"
+        }
+      }
+    }
+  ],
+  "triggers": [
+    { "name": "EveryMinute", "periodic": { "period_ms": 60000 } }
+  ],
+  "report_configs": [
+    {
+      "name": "NetworkReport",
+      "trigger_names": ["EveryMinute"],
+      "message_builder": {
+        "field_assignments": [
+          {
+            "field_name": "wifi_rx_bytes",
+            "aggregation": { "@type": "none", "expression": "NetworkSource.device_wifi_summary.rx_bytes" }
+          },
+          {
+            "field_name": "wifi_tx_bytes",
+            "aggregation": { "@type": "none", "expression": "NetworkSource.device_wifi_summary.tx_bytes" }
+          },
+          {
+            "field_name": "network_stats",
+            "aggregation": { "@type": "none", "expression": "NetworkSource.network_stats" }
+          }
+        ]
+      }
+    }
+  ]
+}
+</pre><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://source.android.com/docs/automotive/sdv/workstreams/telemetry/data-sources/built-in/network" class="_attribution-link">https://source.android.com/docs/automotive/sdv/workstreams/telemetry/data-sources/built-in/network</a>
+  </p>
+</div>
