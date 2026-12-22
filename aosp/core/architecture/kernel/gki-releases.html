@@ -78,7 +78,23 @@
 <td>Apr 15</td>
 <td></td>
 <td></td>
-<td></td> </tr> <tr> <th colspan="2">May<br>2027</th> <td colspan="9" style="text-align: center; vertical-align: middle; font-style: italic; color: #5f6368;">No release this month.</td> </tr> <tr> <th rowspan="2">Jun<br>2027</th> <th>Check-in<br>cut off</th> <td></td>
+<td></td> </tr> <tr> <th rowspan="2">May<br>2027</th> <th>Check-in<br>cut off</th> <td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>May 1</td> </tr> <tr> <th>GKI preload ready</th> <td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td>May 15</td> </tr> <tr> <th rowspan="2">Jun<br>2027</th> <th>Check-in<br>cut off</th> <td></td>
 <td></td>
 <td>Jun 1</td>
 <td></td>
@@ -163,7 +179,7 @@
 <code translate="no" dir="ltr">android15-6.6</code> (starting January 2026)</li> <li>
 <code translate="no" dir="ltr">android16-6.12</code> (starting March 2026)</li> <li>
 <code translate="no" dir="ltr">android17-6.18</code> (starting June 2026)</li> <li>
-<code translate="no" dir="ltr">android18-7.3</code> (starting July 2027)</li> </ul>
+<code translate="no" dir="ltr">android18-7.3</code> (starting May 2027)</li> </ul>
 </li> <li>
 <strong>Build parity and certification:</strong> 16 KB GKI binaries use the same source tag and kernel build ID as the corresponding 4 KB GKI release. Until 2027, the <strong>16 KB release build</strong> tab on the <a href="gki-android15-6_6-release-builds"><code translate="no" dir="ltr">android15-6.6</code></a>, <a href="gki-android16-6_12-release-builds"><code translate="no" dir="ltr">android16-6.12</code></a>, and <a href="gki-android17-6_18-release-builds"><code translate="no" dir="ltr">android17-6.18</code></a> release builds pages provides uncertified 16 KB GKI release binaries. You don't need to update 4 KB and 16 KB kernels together, though we recommend doing so.</li> <li>
 <strong>On-demand respins:</strong> Request 16 KB GKI respins using the same <a href="gki-respin">respin request process and form</a> as 4 KB builds.</li> </ul> <h2 id="month-releases">Quarterly certified releases</h2> <p>GKI quarterly releases contain a tested <code translate="no" dir="ltr">boot.img</code> that includes a Google inserted certificate to attest that the binaries were built from a known source code baseline.</p> <p>Each quarter, a GKI quarterly release candidate (not certified) is selected after the check-in cutoff date. After the quarterly release candidate is selected, new changes won't be accepted into that quarterly release. During the closed window period, only fixes for bugs that cause test failure can be addressed. The release candidate undergoes quality assurance—as described in the <a href="#qualifications">GKI qualification section</a>—to verify that compliance tests pass on a GSI+GKI build with a reference device as well as Cuttlefish.</p> <p><img src="https://source.android.com/static/docs/core/architecture/images/gki-release-timeline.png" alt="GKI release cadence

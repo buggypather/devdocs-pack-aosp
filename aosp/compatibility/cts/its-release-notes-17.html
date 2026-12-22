@@ -1,11 +1,11 @@
 <h1>Android 17 Camera Image Test Suite release notes</h1>  <p>The Android 17 release includes a number of changes to <a href="camera-hal#its_tests">Camera ITS</a>. This page summarizes the Camera ITS changes for Android 17.</p> <h2 id="package-versions">Python and package versions</h2> <p>For Android 17 and higher, we strongly recommend using package management software to bundle the correct versions of packages to create a virtual environment for Android release development. For an example package management tool that handles most of the packages required, see the Python 3 documentation for <a href="https://docs.python.org/3/library/venv.html">venv</a>.</p> <aside class="note"><strong>Note:</strong><span> The correct Python version and FFmpeg must be installed directly as part of the initial setup. Because <code translate="no" dir="ltr">pip</code> is designed solely for installing Python packages, it can't handle Python itself or external dependencies such as FFmpeg.</span></aside> <p>To create the virtual environment with venv, follow these steps:</p> <ol> <li>
-<p>Install Python 3.14 and python3-venv</p> 
-<pre>sudo apt install python3.14
-sudo apt install python3.14-venv python3.14-dev
+<p>Install Python 3.12 and python3-venv</p> 
+<pre>sudo apt install python3.12
+sudo apt install python3.12-venv python3.12-dev
 </pre>
 </li> <li>
 <p>Verify python installation</p> 
-<pre>python3.14 --version
+<pre>python3.12 --version
 </pre>
 </li> <li>
 <p>Update apt and install pip</p> 
@@ -14,7 +14,7 @@ sudo apt install python3-pip
 </pre>
 </li> <li>
 <p>Create a virtual environment</p> 
-<pre>python3.14 -m venv its_android17_env
+<pre>python3.12 -m venv its_android17_env
 </pre>
 </li> <li>
 <p>Activate the virtual environment</p> 
@@ -22,34 +22,38 @@ sudo apt install python3-pip
 </pre>
 </li> <li>
 <p>Create <code translate="no" dir="ltr">its_android17_env.txt</code> with the list of required packages</p>  
-<pre>ImageIO==2.37.4
-PyYAML==6.0.3
-contourpy==1.3.3
+<pre>beautifulsoup4==4.14.3
+contourpy==1.3.1
 cycler==0.12.1
-fonttools==4.61.1
-imagecodecs==2025.11.11
-kiwisolver==1.5.0
-lazy-loader==0.*
-matplotlib==3.10.9
-mobly==1.13.1
+fonttools==4.56.0
+imagecodecs==2026.3.6
+ImageIO==2.37.3
+jinja2==3.1.6
+kiwisolver==1.4.8
+lazy-loader==0.5
+MarkupSafe==3.0.3
+matplotlib==3.10.0
+mobly==1.12.3
 mobly-android-partner-tools==1.5.2
-networkx==3.4.2
-numpy==2.5.3
-opencv-python==5.0.0.*
-packaging==26.0.0
-pillow==12.3
+networkx==3.6.1
+numpy==2.2.2
+opencv-python==4.11.0.86
+packaging==24.2
+pillow==11.1.0
 portpicker==1.6.0
-protobuf&lt;=7.37.0
-psutil==5.9.4
-pyparsing==3.2.3
-pyserial==3.5.0
+protobuf==6.33.6
+psutil==6.1.1
+pyparsing==3.2.1
+pyserial==3.5
 python-dateutil==2.9.0.post0
-pyudev==0.22.0
+pyudev==0.24.4
+PyYAML==6.0.2
 scikit-image==0.26.0
-scipy==1.18.1
+scipy==1.15.1
 six==1.17.0
+soupsieve==2.8.3
 snippet-uiautomator==1.1.2
-tifffile==2026.2.16
+tifffile==2026.3.3
 </pre> </li> <li>
 <p>Install packages listed <code translate="no" dir="ltr">its_android17_env.txt</code></p> 
 <pre>pip install -r its_android17_env.txt

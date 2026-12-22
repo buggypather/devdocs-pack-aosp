@@ -1,0 +1,240 @@
+<h1>Statsd data source</h1>  <p>The statsd data source is a built-in software-defined vehicle (SDV) Telemetry <a href="../../data-sources#built-in-data-sources">data source</a> on in-vehicle infotainment (IVI) targets. The statsd data source collects Android <a href="../../../../../../core/ota/modular-system/statsd"><code translate="no" dir="ltr">statsd</code></a> pushed and pulled atoms and emits periodic metrics reports to subscribed <a href="../../metrics-configuration">metrics configurations</a>.</p> <p>The following table summarizes the key properties of the statsd data source:</p> <table> <thead> <tr> <th>Property</th> <th>Value</th> </tr> </thead> <tbody> <tr> <td>Supported platform</td> <td>IVI</td> </tr> <tr> <td>Supported <code translate="no" dir="ltr">connection_type</code>
+</td> <td><code translate="no" dir="ltr">SUBSCRIPTION</code></td> </tr> <tr> <td>Parameters</td> <td>
+<code translate="no" dir="ltr">atoms</code> (required), <code translate="no" dir="ltr">time_unit</code> (optional), <code translate="no" dir="ltr">allowed_log_sources</code> (optional)</td> </tr> <tr> <td>Output message</td> <td><code translate="no" dir="ltr">google.sdv.telemetry.data_sources.ConfigMetricsReportList</code></td> </tr> </tbody> </table> <aside class="note"><strong>Note:</strong><span> The statsd data source supports only <code translate="no" dir="ltr">SUBSCRIPTION</code> connections. It doesn't support <code translate="no" dir="ltr">ON_DEMAND</code>, <code translate="no" dir="ltr">sub_sampling_interval</code>, or <code translate="no" dir="ltr">fetch_last_message</code>. Because the data source uses <code translate="no" dir="ltr">SUBSCRIPTION</code> connections, you can attach a <a href="../../write-metrics-configurations#data-trigger">data trigger</a> to process each emitted report.</span></aside> <h2 id="data-inputs">Data inputs</h2> <p>When an active metrics configuration subscribes to the statsd data source, the Telemetry service registers the configured atoms with Android's <code translate="no" dir="ltr">statsd</code> service on IVI and polls <code translate="no" dir="ltr">statsd</code> every minute for metrics reports. When a poll returns data, the statsd data source emits a <code translate="no" dir="ltr">ConfigMetricsReportList</code> message to the subscription. If no new reports are available for an interval, no message is emitted.</p> <h3 id="pushed-and-pulled-atoms">Pushed and pulled atoms</h3> <p>Android <code translate="no" dir="ltr">statsd</code> categorizes atoms into two types:</p> <ul> <li>
+<strong>Pushed atoms:</strong> Event-driven atoms logged by Android system components when an event occurs, for example, app crashes, application not responding (ANR) events, or car power state changes.</li> <li>
+<strong>Pulled atoms:</strong> Periodic snapshot atoms pulled by <code translate="no" dir="ltr">statsd</code> on a schedule, for example, process CPU time or memory snapshots.</li> </ul> <h2 id="parameters">Parameters</h2> <p>When defining the statsd data source in the <a href="../../write-metrics-configurations">Metrics Configuration Generator (MCG)</a>, you must specify at least one atom in <code translate="no" dir="ltr">atoms</code>. You can also optionally configure the bucket size for pulled atoms and allowed log sources. For more information about Android <code translate="no" dir="ltr">statsd</code> configuration options such as <code translate="no" dir="ltr">TimeUnit</code> and <code translate="no" dir="ltr">allowed_log_source</code>, see the public Android Open Source Project (AOSP) <a href="https://cs.android.com/android/platform/superproject/main/+/main:packages/modules/StatsD/statsd/src/statsd_config.proto"><code translate="no" dir="ltr">statsd_config.proto</code></a>.</p> <p>The following table describes the parameters for the statsd data source in MCG:</p> <table> <thead> <tr> <th>Parameter</th> <th>Type</th> <th>Default</th> <th>Description</th> </tr> </thead> <tbody> <tr> <td><code translate="no" dir="ltr">atoms</code></td> <td><code translate="no" dir="ltr">Array&lt;string&gt;</code></td> <td>Required</td> <td>One or more <a href="#supported-atom-values">supported atoms</a> to collect.</td> </tr> <tr> <td><code translate="no" dir="ltr">time_unit</code></td> <td><code translate="no" dir="ltr">string</code></td> <td>Unset</td> <td>Bucket duration for pulled atoms, controlling how often <code translate="no" dir="ltr">statsd</code> pulls and buckets snapshots. See <a href="#supported-time-unit-values">Supported time unit values</a>.</td> </tr> <tr> <td><code translate="no" dir="ltr">allowed_log_sources</code></td> <td><code translate="no" dir="ltr">Array&lt;string&gt;</code></td> <td><code translate="no" dir="ltr">["AID_SYSTEM"]</code></td> <td>Optional list of Android UIDs or package names allowed to log atoms. Defaults to <code translate="no" dir="ltr">AID_SYSTEM</code> (the Android <code translate="no" dir="ltr">system</code> user, UID 1000), which covers all built-in system atoms. Omit this parameter unless you need to collect atoms logged by other packages or UIDs.</td> </tr> </tbody> </table> <h3 id="supported-atom-values">Supported atom values</h3> <p>The following table lists the values supported for the <code translate="no" dir="ltr">atoms</code> parameter:</p> <table> <thead> <tr> <th>Atom name</th> <th>Category</th> <th>Description</th> </tr> </thead> <tbody> <tr>
+<td><code translate="no" dir="ltr">ACTIVITY_FOREGROUND_STATE_CHANGED</code></td>
+<td>Pushed</td>
+<td>Logs when an Android activity transitions between foreground and background.</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">APP_START_MEMORY_STATE_CAPTURED</code></td>
+<td>Pushed</td>
+<td>Logs memory statistics captured when an app starts.</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">APP_CRASH_OCCURRED</code></td>
+<td>Pushed</td>
+<td>Logs when an app or system process crashes.</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">ANR_OCCURRED</code></td>
+<td>Pushed</td>
+<td>Logs when an ANR event occurs.</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">WTF_OCCURRED</code></td>
+<td>Pushed</td>
+<td>Logs when a what a terrible failure (WTF) condition occurs.</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">PROCESS_START_TIME</code></td>
+<td>Pushed</td>
+<td>Logs process startup timing, start type, hosting type, and trigger type.</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">CAR_POWER_STATE_CHANGED</code></td>
+<td>Pushed</td>
+<td>Logs Android Automotive car power state transitions.</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">PROCESS_MEMORY_STATE</code></td>
+<td>Pulled</td>
+<td>Pulls per-process RSS, cache, swap, page fault, and out-of-memory adjustment score metrics.</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">PROCESS_CPU_TIME</code></td>
+<td>Pulled</td>
+<td>Pulls per-process user and system CPU time, in milliseconds.</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">PROCESS_MEMORY_SNAPSHOT</code></td>
+<td>Pulled</td>
+<td>Pulls per-process RSS, anonymous RSS, swap, GPU memory, and foreground service state.</td>
+</tr> </tbody> </table> <h3 id="supported-time-unit-values">Supported time unit values</h3> <p>The <code translate="no" dir="ltr">time_unit</code> parameter accepts <code translate="no" dir="ltr">TimeUnit</code> values from <a href="https://cs.android.com/android/platform/superproject/main/+/main:packages/modules/StatsD/statsd/src/statsd_config.proto"><code translate="no" dir="ltr">statsd_config.proto</code></a>:</p> <table> <thead> <tr> <th>Value</th> <th>Bucket duration</th> </tr> </thead> <tbody> <tr>
+<td><code translate="no" dir="ltr">ONE_MINUTE</code></td>
+<td>1 minute (enforced as 5 minutes by <code translate="no" dir="ltr">statsd</code> unless the calling UID is shell or root)</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">FIVE_MINUTES</code></td>
+<td>5 minutes (minimum production bucket duration)</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">TEN_MINUTES</code></td>
+<td>10 minutes</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">THIRTY_MINUTES</code></td>
+<td>30 minutes</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">ONE_HOUR</code></td>
+<td>1 hour</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">THREE_HOURS</code></td>
+<td>3 hours</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">SIX_HOURS</code></td>
+<td>6 hours</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">TWELVE_HOURS</code></td>
+<td>12 hours</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">ONE_DAY</code></td>
+<td>1 day</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">ONE_WEEK</code></td>
+<td>1 week</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">CTS</code></td>
+<td>1 second (for testing only, such as Compatibility Test Suite runs; not for production use)</td>
+</tr> </tbody> </table> <h2 id="output-schema">Output schema</h2> <p>Each poll that returns data produces a <code translate="no" dir="ltr">google.sdv.telemetry.data_sources.ConfigMetricsReportList</code> protobuf message whose structure matches the public AOSP <a href="https://cs.android.com/android/platform/superproject/main/+/main:packages/modules/StatsD/statsd/src/stats_log.proto"><code translate="no" dir="ltr">stats_log.proto</code></a> and <a href="https://cs.android.com/android/platform/superproject/main/+/main:frameworks/proto_logging/stats/atoms.proto"><code translate="no" dir="ltr">atoms.proto</code></a>.</p> <p>The following table describes the top-level field of <code translate="no" dir="ltr">ConfigMetricsReportList</code>:</p> <table> <thead> <tr> <th>Field</th> <th>Type</th> <th>Description</th> </tr> </thead> <tbody> <tr> <td><code translate="no" dir="ltr">reports</code></td> <td><code translate="no" dir="ltr">repeated <a href="#report-structure">ConfigMetricsReport</a></code></td> <td>Lists the metrics reports collected from <code translate="no" dir="ltr">statsd</code> for the active subscription.</td> </tr> </tbody> </table> <h3 id="report-structure">Report structure</h3> <p>Each <code translate="no" dir="ltr">ConfigMetricsReport</code> in <code translate="no" dir="ltr">ConfigMetricsReportList.reports</code> contains one or more <code translate="no" dir="ltr">StatsLogReport</code> entries identified by <code translate="no" dir="ltr">metric_id</code> (matching the numeric atom ID), holding either <code translate="no" dir="ltr">event_metrics</code> (for pushed atoms) or <code translate="no" dir="ltr">gauge_metrics</code> (for pulled atoms). For more information about these message definitions, see <a href="https://cs.android.com/android/platform/superproject/main/+/main:packages/modules/StatsD/statsd/src/stats_log.proto"><code translate="no" dir="ltr">stats_log.proto</code></a>.</p> <table> <thead> <tr> <th>Message</th> <th>Field</th> <th>Type</th> <th>Description</th> </tr> </thead> <tbody> <tr>
+<td><code translate="no" dir="ltr">ConfigMetricsReport</code></td>
+<td><code translate="no" dir="ltr">metrics</code></td>
+<td><code translate="no" dir="ltr">repeated StatsLogReport</code></td>
+<td>Collected metric reports for each configured atom</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">ConfigMetricsReport</code></td>
+<td><code translate="no" dir="ltr">strings</code></td>
+<td><code translate="no" dir="ltr">repeated string</code></td>
+<td>String table referenced by hashed string dimensions</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">StatsLogReport</code></td>
+<td><code translate="no" dir="ltr">metric_id</code></td>
+<td><code translate="no" dir="ltr">optional int64</code></td>
+<td>Identifier of the statsd metric, matching the numeric atom ID</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">StatsLogReport</code></td>
+<td><code translate="no" dir="ltr">event_metrics</code></td>
+<td><code translate="no" dir="ltr">EventMetricDataWrapper</code></td>
+<td>Wrapper containing <code translate="no" dir="ltr">repeated EventMetricData data</code> for pushed atoms</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">StatsLogReport</code></td>
+<td><code translate="no" dir="ltr">gauge_metrics</code></td>
+<td><code translate="no" dir="ltr">GaugeMetricDataWrapper</code></td>
+<td>Wrapper containing <code translate="no" dir="ltr">repeated GaugeMetricData data</code> for pulled atoms</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">StatsLogReport</code></td>
+<td><code translate="no" dir="ltr">dimensions_path_in_what</code></td>
+<td><code translate="no" dir="ltr">optional DimensionsValue</code></td>
+<td>Dimension field path metadata for grouped metrics</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">StatsLogReport</code></td>
+<td><code translate="no" dir="ltr">is_active</code></td>
+<td><code translate="no" dir="ltr">optional bool</code></td>
+<td>Whether the metric was active during the reporting period</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">EventMetricData</code></td>
+<td><code translate="no" dir="ltr">elapsed_timestamp_nanos</code></td>
+<td><code translate="no" dir="ltr">optional int64</code></td>
+<td>Elapsed boot timestamp of the event, in nanoseconds</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">EventMetricData</code></td>
+<td><code translate="no" dir="ltr">atom</code></td>
+<td><code translate="no" dir="ltr">optional <a href="#atom-payloads">Atom</a></code></td>
+<td>Recorded atom payload</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">EventMetricData</code></td>
+<td><code translate="no" dir="ltr">aggregated_atom_info</code></td>
+<td><code translate="no" dir="ltr">optional AggregatedAtomInfo</code></td>
+<td>Deduplicated atom payload with repeated <code translate="no" dir="ltr">elapsed_timestamp_nanos</code>
+</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">GaugeMetricData</code></td>
+<td><code translate="no" dir="ltr">bucket_info</code></td>
+<td><code translate="no" dir="ltr">repeated GaugeBucketInfo</code></td>
+<td>Time-bucketed pulled atom snapshots (<code translate="no" dir="ltr">repeated <a href="#atom-payloads">Atom</a> atom</code>, <code translate="no" dir="ltr">repeated int64 elapsed_timestamp_nanos</code>, and <code translate="no" dir="ltr">repeated AggregatedAtomInfo aggregated_atom_info</code>)</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">GaugeMetricData</code></td>
+<td><code translate="no" dir="ltr">dimension_leaf_values_in_what</code></td>
+<td><code translate="no" dir="ltr">repeated DimensionsValue</code></td>
+<td>Dimension values for the metric series</td>
+</tr> </tbody> </table> <h3 id="atom-payloads">Atom payloads</h3> <p>Each <code translate="no" dir="ltr">Atom</code> entry in <code translate="no" dir="ltr">EventMetricData</code> or <code translate="no" dir="ltr">GaugeBucketInfo</code> populates the field corresponding to the configured atom. The following table lists the <code translate="no" dir="ltr">Atom</code> field, message type, and returned fields for each atom. For more information about field and enum definitions, see the public AOSP <a href="https://cs.android.com/android/platform/superproject/main/+/main:frameworks/proto_logging/stats/atoms.proto"><code translate="no" dir="ltr">atoms.proto</code></a>.</p> <table> <thead> <tr> <th>Atom field</th> <th>Message type</th> <th>Key fields</th> </tr> </thead> <tbody> <tr>
+<td><code translate="no" dir="ltr">activity_foreground_state_changed</code></td>
+<td><code translate="no" dir="ltr">ActivityForegroundStateChanged</code></td>
+<td>
+<code translate="no" dir="ltr">uid</code>, <code translate="no" dir="ltr">pkg_name</code>, <code translate="no" dir="ltr">class_name</code>, <code translate="no" dir="ltr">state</code> (<code translate="no" dir="ltr">BACKGROUND</code>, <code translate="no" dir="ltr">FOREGROUND</code>)</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">app_start_memory_state_captured</code></td>
+<td><code translate="no" dir="ltr">AppStartMemoryStateCaptured</code></td>
+<td>
+<code translate="no" dir="ltr">uid</code>, <code translate="no" dir="ltr">process_name</code>, <code translate="no" dir="ltr">activity_name</code>, <code translate="no" dir="ltr">page_fault</code>, <code translate="no" dir="ltr">page_major_fault</code>, <code translate="no" dir="ltr">rss_in_bytes</code>, <code translate="no" dir="ltr">cache_in_bytes</code>, <code translate="no" dir="ltr">swap_in_bytes</code>
+</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">app_crash_occurred</code></td>
+<td><code translate="no" dir="ltr">AppCrashOccurred</code></td>
+<td>
+<code translate="no" dir="ltr">uid</code>, <code translate="no" dir="ltr">event_type</code>, <code translate="no" dir="ltr">process_name</code>, <code translate="no" dir="ltr">pid</code>, <code translate="no" dir="ltr">package_name</code>, <code translate="no" dir="ltr">is_instant_app</code>, <code translate="no" dir="ltr">foreground_state</code>, <code translate="no" dir="ltr">error_source</code>, and incremental storage and data-loader diagnostics</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">anr_occurred</code></td>
+<td><code translate="no" dir="ltr">ANROccurred</code></td>
+<td>
+<code translate="no" dir="ltr">uid</code>, <code translate="no" dir="ltr">process_name</code>, <code translate="no" dir="ltr">short_component_name</code>, <code translate="no" dir="ltr">reason</code>, <code translate="no" dir="ltr">is_instant_app</code>, <code translate="no" dir="ltr">foreground_state</code>, <code translate="no" dir="ltr">error_source</code>, <code translate="no" dir="ltr">package_name</code>, and incremental storage and data-loader diagnostics</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">wtf_occurred</code></td>
+<td><code translate="no" dir="ltr">WTFOccurred</code></td>
+<td>
+<code translate="no" dir="ltr">uid</code>, <code translate="no" dir="ltr">tag</code>, <code translate="no" dir="ltr">process_name</code>, <code translate="no" dir="ltr">pid</code>, <code translate="no" dir="ltr">error_source</code>
+</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">process_start_time</code></td>
+<td><code translate="no" dir="ltr">ProcessStartTime</code></td>
+<td>
+<code translate="no" dir="ltr">uid</code>, <code translate="no" dir="ltr">pid</code>, <code translate="no" dir="ltr">process_name</code>, <code translate="no" dir="ltr">type</code> (<code translate="no" dir="ltr">UNKNOWN</code>, <code translate="no" dir="ltr">WARM</code>, <code translate="no" dir="ltr">HOT</code>, <code translate="no" dir="ltr">COLD</code>), <code translate="no" dir="ltr">process_start_time_millis</code>, <code translate="no" dir="ltr">bind_application_delay_millis</code>, <code translate="no" dir="ltr">process_start_delay_millis</code>, <code translate="no" dir="ltr">hosting_name</code>, <code translate="no" dir="ltr">broadcast_action_name</code>, <code translate="no" dir="ltr">hosting_type_id</code>, <code translate="no" dir="ltr">trigger_type</code>
+</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">car_power_state_changed</code></td>
+<td><code translate="no" dir="ltr">CarPowerStateChanged</code></td>
+<td>
+<code translate="no" dir="ltr">state</code> (for example, <code translate="no" dir="ltr">WAIT_FOR_VHAL</code>, <code translate="no" dir="ltr">ON</code>, <code translate="no" dir="ltr">SHUTDOWN_PREPARE</code>, <code translate="no" dir="ltr">SUSPEND</code>)</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">process_memory_state</code></td>
+<td><code translate="no" dir="ltr">ProcessMemoryState</code></td>
+<td>
+<code translate="no" dir="ltr">uid</code>, <code translate="no" dir="ltr">process_name</code>, <code translate="no" dir="ltr">oom_adj_score</code>, <code translate="no" dir="ltr">page_fault</code>, <code translate="no" dir="ltr">page_major_fault</code>, <code translate="no" dir="ltr">rss_in_bytes</code>, <code translate="no" dir="ltr">cache_in_bytes</code>, <code translate="no" dir="ltr">swap_in_bytes</code>
+</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">process_cpu_time</code></td>
+<td><code translate="no" dir="ltr">ProcessCpuTime</code></td>
+<td>
+<code translate="no" dir="ltr">uid</code>, <code translate="no" dir="ltr">process_name</code>, <code translate="no" dir="ltr">user_time_millis</code>, <code translate="no" dir="ltr">system_time_millis</code>
+</td>
+</tr> <tr>
+<td><code translate="no" dir="ltr">process_memory_snapshot</code></td>
+<td><code translate="no" dir="ltr">ProcessMemorySnapshot</code></td>
+<td>
+<code translate="no" dir="ltr">uid</code>, <code translate="no" dir="ltr">process_name</code>, <code translate="no" dir="ltr">pid</code>, <code translate="no" dir="ltr">oom_score_adj</code>, <code translate="no" dir="ltr">rss_in_kilobytes</code>, <code translate="no" dir="ltr">anon_rss_in_kilobytes</code>, <code translate="no" dir="ltr">swap_in_kilobytes</code>, <code translate="no" dir="ltr">anon_rss_and_swap_in_kilobytes</code>, <code translate="no" dir="ltr">gpu_memory_kb</code>, <code translate="no" dir="ltr">has_foreground_services</code>
+</td>
+</tr> </tbody> </table> <h2 id="example-metrics-configuration">Example metrics configuration</h2> <p>The following <a href="../../write-metrics-configurations">MCG</a> request subscribes to the statsd data source to collect <code translate="no" dir="ltr">ACTIVITY_FOREGROUND_STATE_CHANGED</code> (pushed) and <code translate="no" dir="ltr">PROCESS_CPU_TIME</code> (pulled) atoms and emits a report whenever new statsd data arrives:</p> 
+<pre>{
+  "vs_version": "v1.0",
+  "data_sources": [
+    {
+      "name": "StatsdSource",
+      "type": {
+        "statsd": {
+          "atoms": [
+            "ACTIVITY_FOREGROUND_STATE_CHANGED",
+            "PROCESS_CPU_TIME"
+          ],
+          "time_unit": "FIVE_MINUTES"
+        }
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "OnStatsdReport",
+      "data": {
+        "source_name": "StatsdSource"
+      }
+    }
+  ],
+  "report_configs": [
+    {
+      "name": "StatsdReport",
+      "trigger_names": ["OnStatsdReport"],
+      "message_builder": {
+        "field_assignments": [
+          {
+            "field_name": "reports",
+            "aggregation": { "@type": "none", "expression": "StatsdSource.reports" }
+          }
+        ]
+      }
+    }
+  ]
+}
+</pre><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://source.android.com/docs/automotive/sdv/workstreams/telemetry/data-sources/built-in/statsd" class="_attribution-link">https://source.android.com/docs/automotive/sdv/workstreams/telemetry/data-sources/built-in/statsd</a>
+  </p>
+</div>

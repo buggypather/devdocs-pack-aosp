@@ -21,6 +21,8 @@ jobScheduler.schedule(infoBuilder.build());</pre> <h2 id="debug">Debug Garage Mo
 adb shell stop
 adb shell setprop log.tag.GarageMode VERBOSE
 adb shell setprop log.tag.Finsky VERBOSE
+adb shell setprop log.tag.CarPowerManagementService VERBOSE
+adb shell setprop log.tag.CAR.PowerHalService VERBOSE
 adb shell setprop log.tag.CAR.POWER VERBOSE
 adb shell setprop log.tag.JobScheduler.Connectivity VERBOSE
 adb shell start
@@ -30,11 +32,11 @@ GarageMode: [GarageMode]: Entering GarageMode
 GarageMode: [Controller]: Sending broadcast with action: com.android.server.jobscheduler.GARAGE_MODE_ON</pre> </li> <li>To determine that logcat output to indicate Garage Mode is finished (canceled or completed): 
 <pre>[GarageMode]: GarageMode was canceled</pre> <em>or</em> 
 <pre>[GarageMode]: GarageMode completed normally</pre> <p>Garage Mode depends on the power state of the vehicle as described <a href="#how-do-device-implementations-connect-to-the-android-framework">above.</a></p> </li> <li>Review the logcat output to indicate the correct power states are entered: 
-<pre>CAR.POWER: starting shutdown prepare without Garage Mode
+<pre>CarPowerManagementService: starting shutdown prepare without Garage Mode
 GarageMode: [Controller]: CPM state changed to SHUTDOWN_PREPARE
 GarageMode: [GarageMode]: Entering GarageMode
-CAR.POWER: send shutdown prepare
-CAR.POWER: setPowerState=SHUTDOWN_PREPARE(7) param=0</pre> </li> </ol><div class="_attribution">
+CAR.PowerHalService: send shutdown prepare
+CAR.PowerHalService: setPowerState=SHUTDOWN_PREPARE(7) param=0</pre> <aside class="note">Earlier Android releases logged these power state messages under the <code translate="no" dir="ltr">CAR.POWER</code> tag.</aside> </li> </ol><div class="_attribution">
   <p class="_attribution-p">
     &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
     <a href="https://source.android.com/docs/automotive/power/garage_mode" class="_attribution-link">https://source.android.com/docs/automotive/power/garage_mode</a>
